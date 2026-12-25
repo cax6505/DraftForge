@@ -1,65 +1,25 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { springTransition } from "@/lib/design-tokens";
+import { useId } from "react";
+import { cn } from "@/lib/utils";
 
-interface SegmentedControlProps {
-  label: string;
-  options: { value: number; label: string }[];
-  selected: number;
-  onChange: (value: number) => void;
-  /** Large display of the selected value */
-  displayValue?: string;
-}
+interface Option<T extends string | number> { value: T; label: string }
+interface Props<T extends string | number> { label: string; options: readonly Option<T>[]; value: T; onChange: (value: T) => void; hideLabel?: boolean; className?: string; disabled?: boolean }
 
-export function SegmentedControl({
-  label,
-  options,
-  selected,
-  onChange,
-  displayValue,
-}: SegmentedControlProps) {
+/** A row of radio buttons drawn as one control. Arrow keys work because they are real radios. */
+export function SegmentedControl<T extends string | number>({ label, options, value, onChange, hideLabel, className, disabled }: Props<T>) {
+  const name = useId();
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <label className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
-          {label}
-        </label>
-        {displayValue && (
-          <motion.span
-            key={displayValue}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-xl font-black font-display gradient-text-accent tracking-tight"
-          >
-            {displayValue}
-          </motion.span>
-        )}
+    <fieldset className={cn("min-w-0", className)} disabled={disabled}>
+      <legend className={hideLabel ? "sr-only" : "mb-1.5 text-sm font-semibold"}>{label}</legend>
+      <div className="flex rounded-md bg-sunken p-1">
+        {options.map((option) => (
+          <label key={option.value} className="relative min-w-0 flex-1">
+            <input type="radio" name={name} className="peer sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />
+            <span className="flex h-9 cursor-pointer items-center justify-center truncate rounded-sm px-2.5 text-sm font-semibold whitespace-nowrap text-soft transition-colors peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-rest peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:cursor-default hover:text-ink">{option.label}</span>
+          </label>
+        ))}
       </div>
-      <div className="relative flex gap-1 p-1 bg-white/[0.03] border border-white/[0.06] rounded-2xl">
-        {options.map((option) => {
-          const isActive = selected === option.value;
-          return (
-            <button
-              key={option.value}
-              onClick={(e) => { e.stopPropagation(); onChange(option.value); }}
-              className={`relative flex-1 z-10 py-3 rounded-xl text-sm font-black transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 ${
-                isActive ? "text-white" : "text-zinc-500 hover:text-zinc-300"
-              }`}
-              aria-label={`${label}: ${option.label}`}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId={`segmented-${label}`}
-                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-600/20 to-amber-500/20 border border-red-500/30 shadow-[0_0_20px_rgba(220,38,38,0.15)]"
-                  transition={springTransition}
-                />
-              )}
-              <span className="relative z-10">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    </fieldset>
   );
 }

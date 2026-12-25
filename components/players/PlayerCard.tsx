@@ -1,135 +1,54 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Star, Sparkles } from "lucide-react";
-import { useState, useEffect } from "react";
-import type { PlayerRecord } from "@/lib/types/player";
+import { PlayerFacts, roleStats } from "@/components/auction/PlayerFacts";
+import { ShortlistButton } from "@/components/auction/ActivePlayerCard";
+import { Dialog } from "@/components/ui/dialog";
+import { PlayerAvatar } from "@/components/ui/PlayerAvatar";
+import { PriceTag, Stat } from "@/components/ui/primitives";
+import { RoleIcon } from "@/components/ui/RoleIcon";
+import { TeamLogo } from "@/components/ui/TeamLogo";
+import { getTeam } from "@/lib/design-tokens";
+import { countryCode, ROLE_LABEL, type Player } from "@/lib/players";
 
-export function PlayerCard({ player }: { player: PlayerRecord }) {
-  const [isShortlisted, setIsShortlisted] = useState(false);
+const headline = (player: Player) => roleStats(player).filter((stat) => !["Matches", "Average", "50s / 100s", "Bowling avg"].includes(stat.label)).slice(0, 2);
+export function statusText(player: Player): string {
+  if (player.status === "retired") return "Retired";
+  if (player.status === "released") return player.prevTeam ? `Released by ${player.prevTeam}` : "Released";
+  return `${player.status === "sold" ? "Bought by" : "Retained by"} ${player.team}`;
+}
 
-  useEffect(() => {
-    const shortlist = JSON.parse(localStorage.getItem("ipl_shortlist") || "[]");
-    setIsShortlisted(shortlist.includes(player.id));
-  }, [player.id]);
-
-  const toggleShortlist = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const shortlist = JSON.parse(localStorage.getItem("ipl_shortlist") || "[]");
-    let updated: string[];
-    if (shortlist.includes(player.id)) {
-      updated = shortlist.filter((id: string) => id !== player.id);
-    } else {
-      updated = [...shortlist, player.id];
-    }
-    localStorage.setItem("ipl_shortlist", JSON.stringify(updated));
-    setIsShortlisted(!isShortlisted);
-    window.dispatchEvent(new Event("shortlist-change"));
-  };
-
-  const isMarquee = (player.base_price_cr && player.base_price_cr >= 2.0) || player.contract_type_2026 === "RETAINED" || player.auction_set?.includes("M1") || player.auction_set?.includes("M2");
-  const isHighValue = (player.base_price_cr && player.base_price_cr >= 1.5) || (player.sold_price_cr && player.sold_price_cr >= 10.0);
-
-  const priceDisplay = player.sold_price_cr 
-    ? `₹${player.sold_price_cr} Cr` 
-    : player.base_price_cr 
-      ? `₹${player.base_price_cr} Cr` 
-      : "₹0.20 Cr";
-
-  const getInitials = (name: string) => {
-    const parts = name.split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return (name[0] || "?").toUpperCase();
-  };
-
-  const getRoleVariant = (role: string) => {
-    const r = role.toUpperCase();
-    if (r === "BAT") return "bat";
-    if (r === "BOWL") return "bowl";
-    if (r === "AR") return "ar";
-    if (r === "WK") return "wk";
-    return "secondary";
-  };
-
+/** One line of the directory. The whole row opens the profile; the star is its own button. */
+export function PlayerRow({ player, onOpen }: { player: Player; onOpen: () => void }) {
   return (
-    <Card
-      className={`glass-panel p-4 rounded-2xl relative transition-all duration-300 flex flex-col justify-between h-full group overflow-hidden ${
-        isMarquee
-          ? "border-amber-500/30 bg-slate-900/80 shadow-md"
-          : "border-white/10 bg-slate-900/40 hover:border-white/20"
-      } ${isShortlisted ? "ring-2 ring-red-500/50" : ""}`}
-    >
-      {/* Top Identity Row */}
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-3">
-          <div
-            className={`h-10 w-10 rounded-xl flex items-center justify-center font-display font-bold text-xs border ${
-              isMarquee
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
-                : "bg-white/5 text-zinc-300 border-white/10"
-            }`}
-          >
-            {getInitials(player.name)}
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="font-display font-bold text-sm text-white truncate max-w-[140px] group-hover:text-amber-300 transition-colors">
-                {player.name}
-              </h3>
-              {isMarquee && <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
-            </div>
-            <span className="text-xs text-zinc-400 block mt-0.5">{player.nationality}</span>
-          </div>
+    <li className="relative flex items-center gap-3 border-b border-line px-3 py-2.5 transition-colors last:border-0 hover:bg-sunken/60 sm:gap-4 sm:px-4">
+      <PlayerAvatar name={player.name} team={player.team} />
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
+        <span className="block truncate font-semibold">{player.name}</span>
+        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-faint"><RoleIcon role={player.role} className="size-3.5 shrink-0" />{player.role === "WK" ? "Keeper" : ROLE_LABEL[player.role]}, {countryCode(player.country)}</span>
+      </button>
+      <dl className="hidden w-64 grid-cols-2 gap-4 lg:grid">{headline(player).map((stat) => <div key={stat.label}><dt className="text-[13px] text-faint">{stat.label}</dt><dd className="figure text-xl">{stat.value}</dd></div>)}</dl>
+      <span className="hidden w-40 text-sm text-soft md:block">{statusText(player)}</span>
+      <span className="w-20 text-right sm:w-24"><PriceTag amountCr={player.price ?? player.base} className="text-xl" /><span className="block text-[13px] text-faint">{player.price ? "Last price" : "Base price"}</span></span>
+      <ShortlistButton player={player} className="relative z-1 text-faint hover:bg-sunken hover:text-ink" />
+    </li>
+  );
+}
+
+export function PlayerProfile({ player, onClose }: { player: Player | null; onClose: () => void }) {
+  const stats = player ? roleStats(player) : [];
+  return (
+    <Dialog variant="drawer" open={player !== null} onClose={onClose} title={player?.name ?? "Player"} header={player && <div className="flex min-w-0 items-center gap-3"><PlayerAvatar name={player.name} team={player.team} size="lg" /><div className="min-w-0"><h2 className="font-display text-3xl leading-none font-extrabold">{player.name}</h2><p className="mt-1.5 text-[13px] text-soft">{statusText(player)}{player.team && ` for IPL 2027`}</p></div></div>}>
+      {player && (
+        <div className="space-y-7">
+          <div className="flex items-center justify-between gap-3"><PlayerFacts player={player} /><ShortlistButton player={player} className="text-faint hover:bg-sunken hover:text-ink" /></div>
+          <dl className="grid grid-cols-2 gap-4 rounded-md bg-sunken p-4"><Stat label={player.price ? "Last real price" : "Real price"} value={player.price ? <PriceTag amountCr={player.price} /> : "None"} /><Stat label={player.baseEstimated ? "Base price here (estimated)" : "Base price"} value={<PriceTag amountCr={player.base} />} /></dl>
+          <section>
+            <h3 className="headline mb-3 text-2xl">IPL career</h3>
+            {player.stats ? <><dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">{stats.map((stat) => <Stat key={stat.label} {...stat} />)}<Stat label="Highest score" value={player.stats.hs} /><Stat label="Catches" value={player.stats.catches} /></dl><p className="mt-4 text-[13px] text-faint">{player.stats.seasons} {player.stats.seasons === 1 ? "season" : "seasons"}, {player.stats.from} to {player.stats.to}. Career numbers run to the end of IPL 2026.</p></> : <p className="text-soft">No IPL matches up to the end of 2026.</p>}
+          </section>
+          {player.history.length > 0 && <section><h3 className="headline mb-2 text-2xl">Auction history</h3><ul>{player.history.map((entry) => <li key={`${entry.year}-${entry.team}`} className="flex items-center gap-4 border-t border-line py-2.5 first:border-0"><span className="figure w-10 text-lg text-faint">{entry.year}</span><TeamLogo teamId={entry.team} size="sm" /><span className="min-w-0 flex-1 truncate">{getTeam(entry.team)?.name ?? entry.team}</span><PriceTag amountCr={entry.price} className="text-xl" /></li>)}</ul></section>}
         </div>
-
-        {/* Shortlist Star */}
-        <button
-          onClick={toggleShortlist}
-          className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
-            isShortlisted
-              ? "bg-red-500/20 text-red-400 border border-red-500/40"
-              : "bg-white/5 text-zinc-500 hover:text-zinc-200 border border-white/10"
-          }`}
-          title={isShortlisted ? "Remove from shortlist" : "Add to shortlist"}
-        >
-          <Star className={`h-3.5 w-3.5 ${isShortlisted ? "fill-red-400" : ""}`} />
-        </button>
-      </div>
-
-      {/* Badges Row */}
-      <div className="flex items-center gap-1.5 flex-wrap mb-3">
-        <Badge variant={getRoleVariant(player.role) as any}>{player.role}</Badge>
-        {player.is_overseas && <Badge variant="overseas">Overseas</Badge>}
-        {isMarquee && <Badge variant="marquee">Marquee</Badge>}
-      </div>
-
-      {/* Valuation & Team Info */}
-      <div className="mt-auto pt-3 border-t border-white/10 flex items-center justify-between">
-        <div>
-          <span className="text-[10px] text-zinc-400 block font-medium">
-            {player.contract_type_2026 === "RETAINED" ? "Retained Price" : "Base Price"}
-          </span>
-          <span
-            className={`font-mono font-bold text-sm ${
-              isHighValue ? "text-amber-300" : "text-white"
-            }`}
-          >
-            {priceDisplay}
-          </span>
-        </div>
-
-        <div className="text-right">
-          <span className="text-[10px] text-zinc-400 block font-medium">
-            2025 Team
-          </span>
-          <span className="text-xs text-zinc-300 font-medium">
-            {player.ipl_team_2025 || "Unassigned"}
-          </span>
-        </div>
-      </div>
-    </Card>
+      )}
+    </Dialog>
   );
 }

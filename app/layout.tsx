@@ -1,50 +1,34 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Barlow_Condensed, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-display",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["500", "600", "700", "800"],
-});
+const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"], display: "swap" });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
+const barlow = Barlow_Condensed({ variable: "--font-barlow", subsets: ["latin"], display: "swap", weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: "DraftForge | IPL Auction Simulator",
-  description: "Real-time multiplayer cricket auction simulator",
+  title: { default: "DraftForge | IPL auction simulator", template: "%s | DraftForge" },
+  description: "Run a full IPL-style player auction. Bid against AI franchises on your own, or live with up to ten friends.",
 };
+export const viewport: Viewport = { themeColor: "#f3f6fa", viewportFit: "cover" };
 
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+/** Applies a saved dark theme before first paint, so the page never flashes light. */
+const themeScript = `try{if(localStorage.getItem("draftforge:theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} ${jakarta.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col surface-0 text-zinc-100 font-sans">
+    <html lang="en" className={`${instrument.variable} ${jetbrains.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body className="flex flex-col">
+        <a href="#content" className="sr-only z-50 rounded-sm bg-gold px-4 py-2 font-semibold text-on-gold focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
         <Navbar />
-        <main className="flex-1 flex flex-col">{children}</main>
+        <div id="content" className="flex-1">{children}</div>
         <Footer />
+        <Toaster />
       </body>
     </html>
   );
 }
-

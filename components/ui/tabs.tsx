@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-
 import { cn } from "@/lib/utils"
 
 const Tabs = TabsPrimitive.Root
@@ -15,8 +14,8 @@ const TabsList = React.forwardRef<
     ref={ref}
     className={cn(
       variant === "default" 
-        ? "inline-flex h-11 items-center justify-center rounded-lg bg-black/40 border border-white/[0.06] p-1 text-zinc-400"
-        : "flex h-12 items-center justify-start border-b border-white/[0.04] bg-transparent text-zinc-400 px-2",
+        ? "inline-flex h-10 items-center justify-center rounded-lg bg-sunken border border-line p-1 text-soft"
+        : "flex h-12 items-center justify-start border-b border-line bg-transparent text-soft px-2",
       className
     )}
     {...props}
@@ -31,10 +30,10 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Tab
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:pointer-events-none disabled:opacity-50",
       variant === "default"
-        ? "rounded-md data-[panel-active]:bg-zinc-800 data-[panel-active]:text-white data-[panel-active]:shadow-sm"
-        : "border-b-2 border-transparent px-4 py-3 pb-2.5 data-[panel-active]:border-amber-500 data-[panel-active]:text-amber-400 hover:text-zinc-200 uppercase tracking-wider text-[11px]",
+        ? "rounded-md data-[panel-active]:bg-sunken data-[panel-active]:text-ink data-[panel-active]:shadow-sm"
+        : "border-b-2 border-transparent px-3.5 py-3 data-[panel-active]:border-gold data-[panel-active]:text-ink hover:text-ink",
       className
     )}
     {...props}
@@ -49,7 +48,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Panel
     ref={ref}
     className={cn(
-      "mt-2 outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50",
+      "mt-2 outline-none focus-visible:ring-2 focus-visible:ring-gold",
       className
     )}
     {...props}

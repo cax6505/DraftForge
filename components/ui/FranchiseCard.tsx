@@ -1,94 +1,29 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check } from "lucide-react";
-import { springBouncy } from "@/lib/design-tokens";
-import { TeamLogo } from "./TeamLogo";
+import { useId } from "react";
+import { IPL_TEAMS } from "@/lib/design-tokens";
+import { cn } from "@/lib/utils";
 
-interface FranchiseCardProps {
-  id: string;
-  name: string;
-  short: string;
-  color: string;
-  secondaryColor?: string;
-  textOnColor: string;
-  isSelected: boolean;
-  onSelect: (id: string) => void;
-}
-
-export function FranchiseCard({
-  id,
-  name,
-  short,
-  color,
-  textOnColor,
-  isSelected,
-  onSelect,
-}: FranchiseCardProps) {
+/** Pick one of the ten franchises. `taken` maps a team to the manager who already holds it. */
+export function TeamPicker({ value, onChange, taken = {}, label = "Your franchise" }: { value: string | null; onChange: (teamId: string) => void; taken?: Record<string, string>; label?: string }) {
+  const name = useId();
   return (
-    <motion.button
-      type="button"
-      onClick={() => onSelect(id)}
-      className={`relative aspect-square w-full flex flex-col items-center justify-center p-3 rounded-2xl transition-all duration-300 group overflow-hidden focus:outline-none ${
-        isSelected
-          ? "glass-panel ring-2 z-10 scale-[1.03]"
-          : "glass-panel bg-white/[0.02] border border-white/[0.06] hover:border-white/[0.18] hover:bg-white/[0.04]"
-      }`}
-      style={{
-        boxShadow: isSelected
-          ? `0 0 25px ${color}40, 0 0 50px ${color}15`
-          : undefined,
-        borderColor: isSelected ? color : undefined,
-      }}
-      whileHover={{ y: -3, scale: isSelected ? 1.04 : 1.02 }}
-      whileTap={{ scale: 0.96 }}
-      transition={springBouncy}
-      aria-label={`Select franchise ${name}`}
-      aria-pressed={isSelected}
-    >
-      {/* Ambient background wash on select */}
-      {isSelected && (
-        <motion.div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at 50% 30%, ${color}20, transparent 80%)`,
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3 }}
-        />
-      )}
-
-      {/* Selected Checkmark Badge */}
-      {isSelected && (
-        <motion.div
-          className="absolute top-2 right-2 z-20"
-          initial={{ scale: 0, rotate: -20 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={springBouncy}
-        >
-          <div
-            className="h-4.5 w-4.5 rounded-full flex items-center justify-center shadow-md border border-black/40"
-            style={{ backgroundColor: color }}
-          >
-            <Check className="h-3 w-3 font-bold" style={{ color: textOnColor }} />
-          </div>
-        </motion.div>
-      )}
-
-      {/* Official Team Logo */}
-      <div className="flex-1 flex items-center justify-center py-1">
-        <TeamLogo teamId={id} size="lg" />
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
+      <div className="grid grid-cols-5 gap-2">
+        {IPL_TEAMS.map((team) => {
+          const owner = taken[team.id];
+          return (
+            <label key={team.id} data-team={team.id} className="relative" title={owner ? `${team.name}: taken by ${owner}` : team.name}>
+              <input type="radio" name={name} value={team.id} className="peer sr-only" checked={value === team.id} disabled={Boolean(owner)} onChange={() => onChange(team.id)} aria-label={owner ? `${team.name}, taken by ${owner}` : team.name} />
+              <span className={cn("flex h-14 flex-col items-center justify-center rounded-md border-2 border-transparent bg-team-soft font-display text-xl leading-none font-extrabold text-ink transition-[background-color,color,transform] duration-100 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold peer-checked:bg-team peer-checked:text-team-on", owner ? "opacity-45" : "cursor-pointer hover:border-team")}>
+                {team.short}
+                {owner && <span className="mt-1 max-w-full truncate px-1 font-sans text-[11px] font-medium">{owner}</span>}
+              </span>
+            </label>
+          );
+        })}
       </div>
-
-      {/* Short Code Only (CSK, MI, etc.) */}
-      <span
-        className={`text-xs font-bold tracking-wider transition-colors ${
-          isSelected ? "text-white text-glow-white" : "text-zinc-300 group-hover:text-white"
-        }`}
-      >
-        {short}
-      </span>
-    </motion.button>
+    </fieldset>
   );
 }

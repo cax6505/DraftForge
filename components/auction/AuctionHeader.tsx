@@ -1,171 +1,59 @@
 "use client";
 
-import { useAuction } from "./AuctionContext";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Play, Pause, Square, Activity, Settings2, X, Check, Eye, Radio, Copy } from "lucide-react";
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { supabase } from "@/lib/supabase";
+import { useState } from "react";
+import Link from "next/link";
+import { Menu } from "@base-ui/react/menu";
+import { Copy, FastForward, Gavel, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useAuction } from "@/components/auction/AuctionContext";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { toast } from "@/components/ui/toast";
+import { SOUND_KEY, useStored, writeStored } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
-export function AuctionHeader() {
-  const { room, roomCode, isHost, isAuctionComplete, handleStartAuction, handlePause, handleEndAuction, onlineUsers, timeLeft } = useAuction();
-  const [showSettings, setShowSettings] = useState(false);
-  const [timerVal, setTimerVal] = useState(room?.timer_duration || 10);
-  const [isSaving, setIsSaving] = useState(false);
+const CONNECTION = { live: ["bg-pitch", "Live"], polling: ["bg-gold", "Live, slower updates"], offline: ["bg-signal", "Reconnecting"], local: ["bg-pitch", "Solo"] } as const;
 
-  useEffect(() => {
-    if (room?.timer_duration) {
-      setTimerVal(room.timer_duration);
-    }
-  }, [room?.timer_duration]);
-
-  const spectatorCount = onlineUsers.filter((u) => u.spectator || u.team === "Spectator" || u.team === "Spectators").length;
-  const secondsLeft = timeLeft !== null ? Math.max(0, Math.ceil(timeLeft / 1000)) : null;
-
-  const handleSaveSettings = async () => {
-    if (!room?.id) return;
-    setIsSaving(true);
-    await supabase.from("rooms").update({ timer_duration: timerVal }).eq("id", room.id);
-    setIsSaving(false);
-    setShowSettings(false);
-  };
-
-  const settingsModal = showSettings && typeof document !== "undefined" ? createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md px-4" onClick={() => setShowSettings(false)}>
-      <div className="glass-panel max-w-sm w-full p-6 text-left relative shadow-2xl rounded-2xl border border-white/10" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
-            <Settings2 className="h-5 w-5 text-amber-400" /> Room Configuration
-          </h3>
-          <button onClick={() => setShowSettings(false)} className="text-zinc-500 hover:text-white">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 mb-2 block">
-              Bid Timer Duration
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {[5, 10, 15, 20].map((val) => (
-                <button
-                  key={val}
-                  onClick={() => setTimerVal(val)}
-                  className={`py-2.5 rounded-xl font-mono text-xs font-bold border transition-all ${
-                    timerVal === val
-                      ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
-                      : "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {val}s
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6">
-          <Button
-            onClick={handleSaveSettings}
-            disabled={isSaving || timerVal === room?.timer_duration}
-            className="w-full bg-gradient-to-r from-red-600 to-amber-500 text-white font-mono text-xs font-bold uppercase tracking-wider"
-          >
-            {isSaving ? "Saving..." : "Apply Settings"}
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  ) : null;
-
-  return (
-    <>
-      <header className="h-16 border-b border-white/10 glass-panel flex items-center justify-between px-4 sm:px-6 z-40 sticky top-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-emerald-400 animate-pulse" />
-            <span className="font-display font-black text-white text-base tracking-wider hidden sm:inline">
-              AUCTION ARENA
-            </span>
-          </div>
-
-          <div className="h-4 w-px bg-white/10" />
-
-          {/* Room Code Trigger */}
-          <button
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                navigator.clipboard.writeText(window.location.href);
-                alert("Room invite URL copied to clipboard!");
-              }
-            }}
-            className="flex items-center gap-2 bg-black/40 border border-white/10 hover:border-amber-400/40 px-3 py-1.5 rounded-xl font-mono text-xs font-bold text-amber-300 transition-all"
-            title="Click to copy invite link"
-          >
-            <span className="text-zinc-500 text-[10px] uppercase">ROOM:</span>
-            <span>{roomCode?.toUpperCase()}</span>
-            <Copy className="h-3 w-3 text-zinc-500" />
-          </button>
-
-          <Badge variant={room?.status === "active" ? "marquee" : "secondary"}>
-            {room?.status?.toUpperCase() || "CONNECTING"}
-          </Badge>
-
-          {/* Live Timer Clock in Header */}
-          {room?.status === "active" && secondsLeft !== null && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold animate-pulse">
-              <span className="text-[10px] text-emerald-500 uppercase tracking-wider">TIMER:</span>
-              <span>{secondsLeft}s</span>
-            </div>
-          )}
-
-          {spectatorCount > 0 && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs font-mono text-zinc-400 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">
-              <Eye className="h-3.5 w-3.5 text-zinc-400" />
-              <span>{spectatorCount} Watching</span>
-            </div>
-          )}
-        </div>
-
-        {/* Host Controls */}
-        <div className="flex items-center gap-2">
-          {isHost && (
-            <button
-              onClick={() => setShowSettings(true)}
-              className="h-9 w-9 rounded-xl glass-panel flex items-center justify-center text-zinc-400 hover:text-white"
-              title="Settings"
-            >
-              <Settings2 className="h-4 w-4" />
-            </button>
-          )}
-
-          {isHost && room?.status === "waiting" && !isAuctionComplete && (
-            <Button onClick={handleStartAuction} className="bg-emerald-500 hover:bg-emerald-600 text-black font-mono font-bold text-xs">
-              <Play className="h-3.5 w-3.5 mr-1" /> Start Auction
-            </Button>
-          )}
-          {isHost && room?.status === "active" && (
-            <Button onClick={() => handlePause(true)} variant="outline" className="border-amber-500/40 text-amber-300 font-mono text-xs">
-              <Pause className="h-3.5 w-3.5 mr-1" /> Pause
-            </Button>
-          )}
-          {isHost && room?.status === "paused" && !isAuctionComplete && (
-            <Button onClick={() => handlePause(false)} className="bg-emerald-500 hover:bg-emerald-600 text-black font-mono font-bold text-xs">
-              <Play className="h-3.5 w-3.5 mr-1" /> Resume
-            </Button>
-          )}
-          {isHost && (room?.status === "active" || room?.status === "paused") && !isAuctionComplete && (
-            <Button onClick={handleEndAuction} variant="destructive" className="font-mono text-xs">
-              <Square className="h-3.5 w-3.5 mr-1" /> End
-            </Button>
-          )}
-        </div>
-      </header>
-
-      {settingsModal}
-    </>
-  );
+export async function copyInvite(code: string) {
+  const link = `${window.location.origin}/rooms/${code}`;
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Join my auction", url: link });
+    else { await navigator.clipboard.writeText(link); toast("Invite link copied.", "success"); }
+  } catch (error) { if (!(error instanceof DOMException && error.name === "AbortError")) toast(`Share this code: ${code}`); }
 }
 
+const item = "flex w-full cursor-pointer items-center rounded-sm px-3 py-2.5 text-sm font-medium outline-none data-highlighted:bg-sunken";
+
+export function AuctionHeader() {
+  const { kind, code, mode, status, connection, isHost, setPaused, skip, speed, setSpeed, end } = useAuction();
+  const muted = useStored(SOUND_KEY) === "off", paused = status === "paused";
+  const [confirm, setConfirm] = useState<"end" | "simulate" | null>(null);
+  const [dot, label] = CONNECTION[connection];
+  return (
+    <header className="border-b border-line bg-surface">
+      <div className="flex h-14 items-center gap-2 px-4 lg:px-5">
+        <Link href="/" aria-label="DraftForge home" className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-stage text-gold"><Gavel className="size-4" /></Link>
+        <p className="ml-1 min-w-0 truncate font-display text-xl leading-none font-bold">{mode.label}</p>
+        <p className="hidden items-center gap-1.5 text-[13px] text-soft sm:flex" role="status"><span className={cn("size-2 rounded-full", dot)} />{label}</p>
+        <div className="ml-auto flex items-center gap-1">
+          {code && <Button variant="secondary" size="sm" onClick={() => copyInvite(code)} aria-label={`Room code ${code}. Copy invite link`}><span className="font-mono">{code}</span><Copy /></Button>}
+          {setSpeed && <Button variant="ghost" size="sm" aria-pressed={speed === 2} aria-label="Double speed" onClick={() => setSpeed(speed === 1 ? 2 : 1)} className={cn("font-mono", speed === 2 && "bg-gold-tint text-gold-ink hover:bg-gold-tint")}>{speed}x</Button>}
+          <Button variant="ghost" size="icon-sm" aria-pressed={!muted} aria-label="Sound" onClick={() => writeStored(SOUND_KEY, muted ? null : "off")}>{muted ? <VolumeX /> : <Volume2 />}</Button>
+          <ThemeToggle className="hidden sm:inline-flex" />
+          {isHost && <Button variant="ghost" size="icon-sm" aria-label={paused ? "Resume auction" : "Pause auction"} onClick={() => setPaused(!paused)}>{paused ? <Play /> : <Pause />}</Button>}
+          {isHost && (
+            <Menu.Root>
+              <Menu.Trigger className={buttonVariants({ variant: "secondary", size: "sm" })}>{skip ? <><FastForward /><span className="hidden sm:inline">Skip</span></> : "End"}</Menu.Trigger>
+              <Menu.Portal><Menu.Positioner sideOffset={6} align="end" className="z-40"><Menu.Popup className="w-64 rounded-md border border-line bg-surface p-1.5 shadow-floating outline-none">
+                {skip && <><Menu.Item className={item} onClick={() => skip("lot")}>Skip this player</Menu.Item><Menu.Item className={item} onClick={() => skip("set")}>Skip to the next set</Menu.Item><Menu.Item className={item} onClick={() => skip("shortlist")}>Skip to my next shortlisted player</Menu.Item><Menu.Item className={item} onClick={() => setConfirm("simulate")}>Simulate the rest</Menu.Item><Menu.Separator className="my-1.5 h-px bg-line" /></>}
+                <Menu.Item className={cn(item, "text-signal")} onClick={() => setConfirm("end")}>End auction now</Menu.Item>
+              </Menu.Popup></Menu.Positioner></Menu.Portal>
+            </Menu.Root>
+          )}
+        </div>
+      </div>
+      <ConfirmDialog open={confirm === "end"} onClose={() => setConfirm(null)} onConfirm={end} danger title="End the auction?" detail={kind === "room" ? "This ends it for everyone in the room. Players not yet sold stay unsold." : "Players not yet sold stay unsold, and squads are graded as they stand."} confirmLabel="End auction" />
+      <ConfirmDialog open={confirm === "simulate"} onClose={() => setConfirm(null)} onConfirm={() => skip?.("end")} title="Simulate the rest?" detail="The AI franchises bid for every player still to come. You won't buy anyone else." confirmLabel="Simulate" />
+    </header>
+  );
+}
