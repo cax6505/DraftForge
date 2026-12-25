@@ -1,54 +1,10 @@
-// app/api/health/route.ts
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { callRoom, RoomError } from "@/lib/room-api";
 
-interface HealthResponse {
-  status: "ok" | "error";
-  timestamp: string;
-  supabase: "connected" | "unreachable";
-  error?: string;
-}
+export const dynamic = "force-dynamic";
 
-/**
- * GET /api/health
- *
- * Returns the health status of the application including
- * a basic Supabase connectivity check.
- */
-export async function GET(): Promise<NextResponse<HealthResponse>> {
-  try {
-    // Lightweight Supabase connectivity check — query the auth endpoint
-    const { error } = await supabase.auth.getSession();
-
-    if (error) {
-      return NextResponse.json(
-        {
-          status: "error",
-          timestamp: new Date().toISOString(),
-          supabase: "unreachable",
-          error: error.message,
-        } satisfies HealthResponse,
-        { status: 503 }
-      );
-    }
-
-    return NextResponse.json({
-      status: "ok",
-      timestamp: new Date().toISOString(),
-      supabase: "connected",
-    } satisfies HealthResponse);
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Unknown error occurred";
-
-    return NextResponse.json(
-      {
-        status: "error",
-        timestamp: new Date().toISOString(),
-        supabase: "unreachable",
-        error: message,
-      } satisfies HealthResponse,
-      { status: 500 }
-    );
-  }
+/** Makes a real round trip to the database. `multiplayer` is "ready", "unreachable" or "not_configured". */
+export async function GET() {
+  const multiplayer = await callRoom("next_bid", { p_current: 0, p_base: 1 }).then(() => "ready", (error) => (error instanceof RoomError ? error.reason : "unreachable"));
+  return NextResponse.json({ app: "ok", multiplayer, checkedAt: new Date().toISOString() }, { status: multiplayer === "ready" ? 200 : 503 });
 }

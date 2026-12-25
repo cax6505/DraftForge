@@ -1,37 +1,9 @@
-// app/api/rooms/[code]/route.ts
-import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { fetchRoom, RoomError } from "@/lib/room-api";
+import { respond } from "@/lib/room-route";
 
-/**
- * GET /api/rooms/[code] — Check if a room exists by code
- */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> }
-) {
-  const { code } = await params;
-
-  const { data: room, error } = await supabase
-    .from("rooms")
-    .select("id, room_code, status, auction_mode, timer_duration, max_players, created_at")
-    .eq("room_code", code.toUpperCase())
-    .single();
-
-  if (error || !room) {
-    return NextResponse.json(
-      { error: "Room not found — check the code and try again." },
-      { status: 404 }
-    );
-  }
-
-  // Get player count
-  const { count } = await supabase
-    .from("room_franchises")
-    .select("*", { count: "exact", head: true })
-    .eq("room_id", room.id);
-
-  return NextResponse.json({
-    ...room,
-    playerCount: count || 0,
-  });
-}
+/** Checks that a room code exists before the browser navigates to it. */
+export const GET = (_request: Request, { params }: { params: Promise<{ code: string }> }) => respond(async () => {
+  const state = await fetchRoom((await params).code);
+  if (!state) throw new RoomError("room_not_found");
+  return { code: state.room.room_code, status: state.room.status, mode: state.room.auction_mode, teams: state.franchises.map((entry) => entry.team_id) };
+});

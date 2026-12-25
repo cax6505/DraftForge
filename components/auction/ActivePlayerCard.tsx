@@ -1,221 +1,63 @@
 "use client";
 
-import { useAuction } from "./AuctionContext";
-import { formatPriceCr } from "@/lib/auction-engine";
-import { Badge } from "@/components/ui/badge";
-import { PlayerAvatar } from "@/components/ui/PlayerAvatar";
-import { Plane, Star, Sparkles, Gavel, Shield, Timer, Clock } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { IPL_TEAMS, getTeam, getBidEscalationColor } from "@/lib/design-tokens";
+import { Star } from "lucide-react";
+import { useAuction, useCountdown } from "@/components/auction/AuctionContext";
+import { PlayerFacts, roleStats } from "@/components/auction/PlayerFacts";
+import { PriceTag } from "@/components/ui/primitives";
+import { TeamLogo } from "@/components/ui/TeamLogo";
+import { getTeam } from "@/lib/design-tokens";
+import { getPlayer, setLabel, type Player } from "@/lib/players";
+import { saveShortlist, useShortlist } from "@/lib/shortlist";
+import { cn } from "@/lib/utils";
 
-export function ActivePlayerCard() {
-  const { room, currentPlayer, timeLeft, currentBid, safeBasePrice, isOverseasPlayer } = useAuction();
-  const [isShortlisted, setIsShortlisted] = useState(false);
-  const prevBidRef = useRef(0);
-  const [bidFlash, setBidFlash] = useState(false);
-
-  useEffect(() => {
-    if (currentPlayer?.id) {
-      const shortlist = JSON.parse(localStorage.getItem("ipl_shortlist") || "[]");
-      setIsShortlisted(shortlist.includes(currentPlayer.id));
-    }
-  }, [currentPlayer?.id]);
-
-  useEffect(() => {
-    if (currentBid > 0 && currentBid !== prevBidRef.current) {
-      prevBidRef.current = currentBid;
-      setBidFlash(true);
-      const t = setTimeout(() => setBidFlash(false), 500);
-      return () => clearTimeout(t);
-    }
-  }, [currentBid]);
-
-  const toggleShortlist = () => {
-    if (!currentPlayer?.id) return;
-    const shortlist = JSON.parse(localStorage.getItem("ipl_shortlist") || "[]");
-    let updated: string[];
-    if (shortlist.includes(currentPlayer.id)) {
-      updated = shortlist.filter((id: string) => id !== currentPlayer.id);
-    } else {
-      updated = [...shortlist, currentPlayer.id];
-    }
-    localStorage.setItem("ipl_shortlist", JSON.stringify(updated));
-    setIsShortlisted(!isShortlisted);
-  };
-
-  if (!currentPlayer) return null;
-
-  const isPaused = room?.status === "paused";
-  const timerDuration = room?.timer_duration || 10;
-  const secondsLeft = timeLeft !== null ? Math.max(0, Math.ceil(timeLeft / 1000)) : null;
-  const timerCritical = timeLeft !== null && timeLeft <= 4000;
-  const timerWarning = timeLeft !== null && timeLeft <= 7000 && timeLeft > 4000;
-  const isMarquee = (currentPlayer.base_price_cr && currentPlayer.base_price_cr >= 2.0) || currentPlayer.contract_type_2026 === "RETAINED";
-  
-  const currentVal = currentBid === 0 ? safeBasePrice : currentBid;
-  const escalation = getBidEscalationColor(currentVal);
-  const bidderTeam = getTeam(room?.current_highest_bidder_id);
-
-  const progressRatio = timeLeft !== null ? Math.max(0, Math.min(1, timeLeft / (timerDuration * 1000))) : 0;
-
+export function ShortlistButton({ player, className }: { player: Player; className?: string }) {
+  const ids = useShortlist(), starred = ids.includes(player.id);
   return (
-    <div
-      className={`glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden transition-all duration-300 ${
-        timerCritical
-          ? "border-red-500/60 shadow-[0_0_50px_rgba(220,38,38,0.25)]"
-          : isMarquee
-            ? "border-amber-500/40 shadow-[0_0_40px_rgba(245,158,11,0.15)]"
-            : "border-white/10"
-      }`}
-    >
-      {/* Visual Timer Progress Bar along Top Edge */}
-      {room?.status === "active" && timeLeft !== null && (
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-black/40 overflow-hidden z-20">
-          <div
-            className={`h-full transition-all duration-100 ease-linear ${
-              timerCritical
-                ? "bg-red-500 shadow-[0_0_12px_#ef4444]"
-                : timerWarning
-                ? "bg-amber-400"
-                : "bg-emerald-400 shadow-[0_0_10px_#10b981]"
-            }`}
-            style={{ width: `${progressRatio * 100}%` }}
-          />
-        </div>
-      )}
-
-      {/* Bid flash effect */}
-      {bidFlash && (
-        <motion.div
-          className="absolute inset-0 bg-amber-500/15 pointer-events-none z-30"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        />
-      )}
-
-      {/* Top Status Bar: Badges, Timer & Shortlist */}
-      <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-white/10 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline" className="text-zinc-300 font-mono">
-            {currentPlayer.role}
-          </Badge>
-          {isOverseasPlayer ? <Badge variant="overseas">OVERSEAS</Badge> : <Badge variant="blue">INDIAN</Badge>}
-          {isMarquee && <Badge variant="marquee">MARQUEE STAR</Badge>}
-          {currentPlayer.auction_set && (
-            <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest px-2 py-0.5 rounded bg-black/40 border border-white/5">
-              SET {currentPlayer.auction_set}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Prominent Visible Timer Display */}
-          <div
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border font-mono text-xs font-bold transition-all shadow-md ${
-              isPaused
-                ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                : timerCritical
-                ? "bg-red-500/25 border-red-500/60 text-red-300 animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
-                : timerWarning
-                ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
-            }`}
-          >
-            <Clock className={`h-4 w-4 ${timerCritical ? "animate-spin text-red-400" : isPaused ? "text-amber-400" : "text-emerald-400"}`} />
-            <span className="tracking-wider">
-              {isPaused ? (
-                "PAUSED"
-              ) : secondsLeft !== null ? (
-                `0${secondsLeft}s`.slice(-3)
-              ) : (
-                "WAITING"
-              )}
-            </span>
-          </div>
-
-          <button
-            onClick={toggleShortlist}
-            className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all ${
-              isShortlisted
-                ? "bg-red-500/20 text-red-400 border border-red-500/40 shadow-md"
-                : "bg-white/5 text-zinc-500 hover:text-white border border-white/10"
-            }`}
-            title={isShortlisted ? "Saved in shortlist" : "Add to shortlist"}
-          >
-            <Star className={`h-4 w-4 ${isShortlisted ? "fill-red-400" : ""}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* Player Core & Compact Price Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        {/* Left: Player Identity */}
-        <div className="flex items-center gap-5 flex-1">
-          <PlayerAvatar
-            playerId={currentPlayer.id}
-            playerName={currentPlayer.name}
-            size="2xl"
-            marquee={!!isMarquee}
-          />
-          <div className="flex flex-col justify-center">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-widest">
-                {currentPlayer.nationality}
-              </span>
-              {currentPlayer.ipl_team_2025 && (
-                <span className="text-xs font-mono text-zinc-500">
-                  · Ex-{currentPlayer.ipl_team_2025}
-                </span>
-              )}
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-none mb-2">
-              {currentPlayer.name}
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 font-sans">
-              Base Price: <span className="font-mono font-bold text-zinc-200">₹{safeBasePrice.toFixed(2)} Cr</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Right: Compact, Sleek Price Display */}
-        <div className="flex flex-col items-start md:items-end justify-center bg-black/40 px-4 py-3 rounded-2xl border border-white/10 shrink-0">
-          <span className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1.5 mb-0.5">
-            <Gavel className="h-3.5 w-3.5 text-amber-400" />
-            {currentBid === 0 ? "Base Price" : "Current Bid"}
-          </span>
-
-          <motion.div
-            key={currentVal}
-            initial={{ scale: 0.95, opacity: 0.8 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.15 }}
-            className={`font-mono font-bold text-2xl sm:text-3xl tabular-nums ${escalation.text} tracking-tight`}
-          >
-            {formatPriceCr(currentVal)}
-          </motion.div>
-
-          {/* Highest Bidder Franchise Tag */}
-          <div className="mt-2 flex items-center gap-2">
-            {bidderTeam ? (
-              <div
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold shadow-md"
-                style={{
-                  backgroundColor: bidderTeam.color,
-                  color: bidderTeam.textOnColor,
-                }}
-              >
-                <span>HIGH BIDDER:</span>
-                <span>{bidderTeam.name} ({bidderTeam.short})</span>
-              </div>
-            ) : (
-              <span className="text-[10px] font-mono text-zinc-500 italic">No bids placed yet</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <button type="button" aria-pressed={starred} aria-label={`${starred ? "Remove" : "Add"} ${player.name} ${starred ? "from" : "to"} your shortlist`} onClick={() => saveShortlist(starred ? ids.filter((id) => id !== player.id) : [...ids, player.id])} className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors", className)}>
+      <Star aria-hidden="true" className={cn("size-5", starred && "fill-gold text-gold")} />
+    </button>
   );
 }
 
+function PlayerName({ name }: { name: string }) {
+  const parts = name.split(" "), surname = parts.length > 1 ? parts.slice(1).join(" ") : name;
+  return (
+    <h1 className="font-display uppercase">
+      {parts.length > 1 && <span className="block text-2xl leading-none font-semibold text-on-stage-soft sm:text-3xl">{parts[0]}</span>}
+      <span className={cn("block leading-[0.88] font-extrabold break-words", surname.length > 13 ? "text-5xl sm:text-6xl xl:text-7xl short:text-5xl compact:text-4xl" : "text-6xl sm:text-7xl xl:text-8xl short:text-6xl compact:text-5xl")}>{surname}</span>
+    </h1>
+  );
+}
+
+function SoldMoment({ playerId, teamId, price }: { playerId: string; teamId: string | null; price: number }) {
+  const player = getPlayer(playerId);
+  return (
+    <section data-team={teamId ?? undefined} aria-live="assertive" className={cn("flex min-h-[290px] flex-col items-center justify-center rounded-lg p-6 text-center sm:min-h-[340px] short:min-h-[230px] compact:min-h-[230px]", teamId ? "bg-team text-team-on" : "bg-sunken text-ink")}>
+      <p className="animate-stamp rounded-sm border-4 border-current px-4 pt-1 font-display text-6xl leading-none font-extrabold uppercase sm:text-7xl">{teamId ? "Sold" : "Unsold"}</p>
+      <h1 className="headline mt-6 text-4xl">{player?.name}</h1>
+      <p className="mt-2 text-lg">{teamId ? <>{getTeam(teamId)?.name} for <PriceTag amountCr={price} className="text-2xl" /></> : "No bids this time"}</p>
+    </section>
+  );
+}
+
+/** The player under the hammer, or the result of the previous lot while the next one is being brought up. */
+export function ActivePlayerCard() {
+  const { lot, last, startsAt, endsAt } = useAuction();
+  const { phase } = useCountdown(startsAt, endsAt);
+  if (phase === "intermission" && last) return <SoldMoment {...last} />;
+  if (!lot) return null;
+  const { player } = lot, stats = roleStats(player), previous = player.history[0];
+  return (
+    <section key={player.id} className="flex min-h-[270px] animate-rise flex-col rounded-lg bg-stage p-5 text-on-stage sm:min-h-[340px] sm:p-7 short:min-h-0 short:p-4 compact:min-h-0 compact:p-4">
+      <div className="flex items-start justify-between gap-4">
+        <p className="pt-1 text-sm font-semibold text-on-stage-soft"><span className="text-on-stage">{lot.round === 2 ? "Accelerated round" : setLabel(lot.set)}</span><span className="mx-2 opacity-50">/</span>Lot {lot.number} of {lot.total}</p>
+        <ShortlistButton player={player} className="-mt-2 -mr-2 text-on-stage-soft hover:bg-white/10 hover:text-white" />
+      </div>
+      <div className="my-auto py-3 sm:py-4 short:py-1 compact:py-1"><PlayerName name={player.name} /><PlayerFacts player={player} className="mt-4 text-on-stage-soft short:mt-2 compact:mt-2" /></div>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-white/15 pt-4 short:pt-3 compact:pt-3">
+        {stats.length ? <dl className="flex flex-wrap gap-x-5 gap-y-3 sm:gap-x-7">{stats.map((stat, index) => <div key={stat.label} className={cn(index > 3 && "hidden sm:block lg:hidden xl:block short:hidden")}><dt className="text-[13px] text-on-stage-soft">{stat.label}</dt><dd className="figure mt-1 text-2xl">{stat.value}</dd></div>)}</dl> : <p className="text-sm text-on-stage-soft">Yet to play in the IPL</p>}
+        {previous && <p className="flex items-center gap-2 text-sm text-on-stage-soft compact:hidden">{previous.year}<TeamLogo teamId={previous.team} size="sm" /><PriceTag amountCr={previous.price} className="text-xl text-on-stage" /></p>}
+      </div>
+    </section>
+  );
+}

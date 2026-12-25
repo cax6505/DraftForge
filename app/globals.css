@@ -1,145 +1,174 @@
 @import "tailwindcss";
-@import "tw-animate-css";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-@custom-variant dark (&:is(.dark *));
+/* Laptop-height screens, where the room has to fit without scrolling. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 820px));
+/* Phones with the browser bars showing: the current bid must clear the pinned bid bar. */
+@custom-variant compact (@media (max-width: 639px) and (max-height: 760px));
 
-/* ─── DraftForge: Stadium Broadcast Design System ─── */
+/* Design tokens. docs/DESIGN.md explains each one; components use the names, never raw values. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-soft: var(--ink-muted);
+  --color-faint: var(--ink-faint);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-gold: var(--gold);
+  --color-gold-hover: var(--gold-hover);
+  --color-gold-tint: var(--gold-tint);
+  --color-gold-ink: var(--gold-ink);
+  --color-on-gold: var(--on-gold);
+  --color-pitch: var(--pitch);
+  --color-pitch-tint: var(--pitch-tint);
+  --color-signal: var(--signal);
+  --color-signal-tint: var(--signal-tint);
+  --color-stage: var(--stage);
+  --color-on-stage: var(--on-stage);
+  --color-on-stage-soft: var(--on-stage-soft);
+  --color-team: var(--team);
+  --color-team-soft: var(--team-soft);
+  --color-team-on: var(--team-on);
+  --font-sans: var(--font-instrument);
+  --font-display: var(--font-barlow), "Arial Narrow", sans-serif;
   --font-mono: var(--font-jetbrains);
-  --font-heading: var(--font-display);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+  --shadow-rest: var(--elevation-rest);
+  --shadow-raised: var(--elevation-raised);
+  --shadow-floating: var(--elevation-floating);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise: rise 360ms var(--ease-emphasized) both;
+  --animate-stamp: stamp 420ms var(--ease-emphasized) both;
+  --animate-flash: flash 900ms var(--ease-standard);
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 }
 
 :root {
-  /* Surface Dark Spectrum - Stadium Night Pitch */
-  --background: #030712;
-  --foreground: #F9FAFB;
-  --card: #0B0F19;
-  --card-foreground: #F9FAFB;
-  --popover: #0E1424;
-  --popover-foreground: #F9FAFB;
-  --primary: #DC2626;
-  --primary-foreground: #FFFFFF;
-  --secondary: #111827;
-  --secondary-foreground: #E5E7EB;
-  --muted: #111827;
-  --muted-foreground: #9CA3AF;
-  --accent: #F59E0B;
-  --accent-foreground: #111827;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: #111827;
-  --ring: #DC2626;
-  --radius: 0.75rem;
-
-  /* Team Ambient Dynamic Theme Colors (default neutral red/amber) */
-  --team-primary: #DC2626;
-  --team-secondary: #F59E0B;
-  --team-glow: rgba(220, 38, 38, 0.25);
-  --team-text-on-color: #ffffff;
+  color-scheme: light;
+  --canvas: #f3f6fa;
+  --surface: #ffffff;
+  --surface-sunken: #e9eef5;
+  --ink: #0b1b3a;
+  --ink-muted: #4c5970;
+  --ink-faint: #5f6b80;
+  --border: rgba(11, 27, 58, 0.1);
+  --border-strong: rgba(11, 27, 58, 0.2);
+  --gold: #e0a106;
+  --gold-hover: #eeb01a;
+  --gold-tint: #fff4d3;
+  --gold-ink: #7d5700;
+  --on-gold: #0b1b3a;
+  --pitch: #0a7a43;
+  --pitch-tint: #e6f6ed;
+  --signal: #c42b31;
+  --signal-tint: #fff0f0;
+  --stage: #0b1b3a;
+  --on-stage: #ffffff;
+  --on-stage-soft: #b4c0d6;
+  --elevation-rest: 0 1px 2px rgba(35, 55, 88, 0.06), 0 2px 8px rgba(35, 55, 88, 0.05);
+  --elevation-raised: 0 2px 4px rgba(35, 55, 88, 0.06), 0 10px 28px rgba(35, 55, 88, 0.12);
+  --elevation-floating: 0 4px 8px rgba(35, 55, 88, 0.08), 0 24px 56px rgba(35, 55, 88, 0.22);
+  --team: var(--ink);
+  --team-soft: var(--surface-sunken);
+  --team-on: #ffffff;
 }
 
-/* ─── Base Styles ─── */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #091321;
+  --surface: #101e31;
+  --surface-sunken: #182a41;
+  --ink: #f3f6fa;
+  --ink-muted: #bac5d6;
+  --ink-faint: #97a5bb;
+  --border: rgba(226, 235, 248, 0.12);
+  --border-strong: rgba(226, 235, 248, 0.24);
+  --gold: #f2bd3e;
+  --gold-hover: #ffd167;
+  --gold-tint: #3c3119;
+  --gold-ink: #f5c95c;
+  --pitch: #5bd091;
+  --pitch-tint: #153626;
+  --signal: #ff8a8e;
+  --signal-tint: #3c2025;
+  --stage: #14263e;
+  --elevation-rest: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --elevation-raised: 0 10px 28px rgba(0, 0, 0, 0.32);
+  --elevation-floating: 0 24px 56px rgba(0, 0, 0, 0.5);
+}
+
+/* Franchise colour is set once, on any element with data-team, and inherited from there. */
+[data-team="CSK"] { --team: #f2b705; --team-on: #0b1b3a; }
+[data-team="MI"] { --team: #00559c; --team-on: #ffffff; }
+[data-team="RCB"] { --team: #ae0f1d; --team-on: #ffffff; }
+[data-team="KKR"] { --team: #4a2a82; --team-on: #ffffff; }
+[data-team="DC"] { --team: #1c60c4; --team-on: #ffffff; }
+[data-team="PBKS"] { --team: #d32f3c; --team-on: #ffffff; }
+[data-team="RR"] { --team: #cb1f76; --team-on: #ffffff; }
+[data-team="SRH"] { --team: #c2470c; --team-on: #ffffff; }
+[data-team="GT"] { --team: #24344f; --team-on: #ffffff; }
+[data-team="LSG"] { --team: #0a7690; --team-on: #ffffff; }
+[data-theme="dark"] [data-team="GT"] { --team: #42608f; }
+[data-theme="dark"] [data-team="KKR"] { --team: #6a45ad; }
+[data-team] { --team-soft: color-mix(in oklab, var(--team) 20%, var(--surface)); }
+
 @layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground font-sans;
-    background-color: #030712;
-    background-image: 
-      radial-gradient(ellipse 80% 80% at 50% -20%, var(--team-glow), transparent 70%),
-      radial-gradient(circle at 50% 100%, rgba(15, 23, 42, 0.8), transparent);
-    background-attachment: fixed;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  html {
-    scroll-behavior: smooth;
-  }
-
-  /* Numeric tabular formatting for bid amounts & timers */
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
+  *, ::before, ::after { border-color: var(--border); }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { min-height: 100dvh; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), [role="button"], summary, select { cursor: pointer; }
+  button, a, input, select, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  ::selection { color: var(--on-gold); background: var(--gold); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  dialog { color: inherit; }
 }
 
-/* ─── Utilities ─── */
-@layer utilities {
-  .font-display {
-    font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
-  }
-  .font-mono {
-    font-family: var(--font-jetbrains), monospace;
-  }
-
-  /* Broadcast Glassmorphism Panels */
-  .glass-panel {
-    background: rgba(11, 15, 25, 0.75);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-  }
-
-  .glass-panel-hover {
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .glass-panel-hover:hover {
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
-    transform: translateY(-2px);
-  }
-
-  /* Dynamic Team Ambient Glow */
-  .team-ambient-glow {
-    box-shadow: 0 0 40px -10px var(--team-glow);
-  }
-  
-  .team-ambient-border {
-    border-color: var(--team-primary);
-  }
-
-  /* Gold Halos for Marquee Players */
-  .marquee-gold-glow {
-    box-shadow: 0 0 30px rgba(245, 158, 11, 0.3), inset 0 0 15px rgba(245, 158, 11, 0.15);
-  }
-
-  /* Escalation Text Glows */
-  .text-glow-amber {
-    text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
-  }
-  .text-glow-red {
-    text-shadow: 0 0 20px rgba(220, 38, 38, 0.6);
-  }
+@layer components {
+  .page { width: min(100% - 32px, 1440px); margin-inline: auto; }
+  .headline { font-family: var(--font-display); font-weight: 800; line-height: 0.92; letter-spacing: -0.01em; text-transform: uppercase; }
+  .figure { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elevation-rest); }
+  .field { width: 100%; height: 44px; padding-inline: 14px; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); transition: border-color 100ms, box-shadow 100ms; }
+  .field::placeholder { color: var(--ink-faint); }
+  .field:hover { border-color: var(--ink-faint); }
+  .field:focus-visible { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in oklab, var(--gold) 30%, transparent); }
+  @media (min-width: 640px) { .page { width: min(100% - 48px, 1440px); } }
+  @media (min-width: 1024px) { .page { width: min(100% - 64px, 1440px); } }
 }
+
+/* Native dialogs: centred modal, side drawer, or bottom sheet on small screens. */
+.sheet { position: fixed; padding: 0; border: 0; background: var(--surface); box-shadow: var(--elevation-floating); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: rgba(6, 14, 30, 0.55); animation: fade 180ms var(--ease-standard); }
+.sheet-modal { inset: 0; margin: auto; width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 48px); height: fit-content; border-radius: var(--radius-lg); animation: rise 240ms var(--ease-emphasized); }
+.sheet-drawer { inset: 0 0 0 auto; margin: 0; width: min(520px, 100%); height: 100dvh; max-height: none; max-width: none; border-radius: var(--radius-lg) 0 0 var(--radius-lg); animation: slide-in 260ms var(--ease-emphasized); }
+@media (max-width: 639px) {
+  .sheet-drawer { inset: auto 0 0 0; width: 100%; height: auto; max-height: 88dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; animation: slide-up 260ms var(--ease-emphasized); }
+}
+body:has(dialog[open]) { overflow: hidden; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.35) rotate(-6deg); } 60% { opacity: 1; transform: scale(0.98) rotate(-3deg); } 100% { transform: rotate(-3deg); } }
+@keyframes flash { from { background-color: color-mix(in oklab, var(--gold) 45%, transparent); } }
+@keyframes shimmer { 50% { opacity: 0.5; } }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* The live auction brings its own header, so the site chrome steps aside. */
+body:has([data-immersive]) .site-chrome { display: none; }

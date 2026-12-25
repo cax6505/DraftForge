@@ -1,44 +1,17 @@
-// lib/supabase.ts
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-/**
- * Supabase configuration — validated at module load time.
- * Throws immediately if env variables are missing so we fail fast
- * instead of getting cryptic runtime errors later.
- */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-interface SupabaseConfig {
-  url: string;
-  anonKey: string;
+/** Solo mode, the player directory and the guide all work without a database. */
+export const isSupabaseConfigured = Boolean(url && anonKey);
+
+let client: SupabaseClient | null = null;
+export function getSupabase(): SupabaseClient | null {
+  if (!url || !anonKey) return null;
+  return (client ??= createClient(url, anonKey, {
+    auth: { persistSession: false },
+    // Fail within seconds when the project is paused or offline, so the screen can say so.
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(8000) }) },
+  }));
 }
-
-function getSupabaseConfig(): SupabaseConfig {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url) {
-    throw new Error(
-      "[Supabase] Missing NEXT_PUBLIC_SUPABASE_URL. Check your .env.local file."
-    );
-  }
-
-  if (!anonKey) {
-    throw new Error(
-      "[Supabase] Missing NEXT_PUBLIC_SUPABASE_ANON_KEY. Check your .env.local file."
-    );
-  }
-
-  return { url, anonKey };
-}
-
-const config = getSupabaseConfig();
-
-export const supabase: SupabaseClient = createClient(
-  config.url,
-  config.anonKey,
-  {
-    auth: {
-      persistSession: false,
-    },
-  }
-);

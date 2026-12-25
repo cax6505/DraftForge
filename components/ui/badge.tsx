@@ -1,28 +1,26 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
   {
     variants: {
       variant: {
-        default:
-          "border-amber-500/30 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25",
-        secondary:
-          "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10",
-        destructive:
-          "border-red-500/30 bg-red-500/15 text-red-400 hover:bg-red-500/25",
-        outline: "border-white/15 text-zinc-400 bg-white/[0.02]",
-        success: "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
-        blue: "border-cyan-500/30 bg-cyan-500/15 text-cyan-400",
-        marquee: "border-amber-400/50 bg-gradient-to-r from-amber-500/25 to-yellow-500/25 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]",
-        bat: "border-blue-500/30 bg-blue-500/15 text-blue-400",
-        bowl: "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
-        ar: "border-purple-500/30 bg-purple-500/15 text-purple-400",
-        wk: "border-orange-500/30 bg-orange-500/15 text-orange-400",
-        overseas: "border-cyan-400/40 bg-cyan-500/20 text-cyan-300",
+        default: "border-line bg-sunken text-ink",
+        secondary: "border-line bg-surface text-soft",
+        outline: "border-line text-soft bg-transparent",
+        primary: "border-gold bg-gold-tint text-gold-ink",
+        destructive: "border-red-500/30 bg-red-500/10 text-red-400",
+        success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+        warning: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+        marquee: "border-amber-500/40 bg-amber-500/15 text-amber-300 font-semibold",
+        blue: "border-gold bg-gold-tint text-gold-ink",
+        bat: "border-gold bg-gold-tint text-gold-ink",
+        bowl: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+        ar: "border-purple-500/30 bg-purple-500/10 text-purple-400",
+        wk: "border-orange-500/30 bg-orange-500/10 text-orange-400",
+        overseas: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300 font-semibold",
       },
     },
     defaultVariants: {
@@ -42,7 +40,7 @@ function Badge({ className, variant, dot, dotColor = "bg-current", children, ...
   return (
     <div className={cn(badgeVariants({ variant }), className)} {...props}>
       {dot && (
-        <span className={cn("mr-1.5 flex h-1.5 w-1.5 rounded-full animate-pulse", dotColor)} />
+        <span className={cn("mr-1.5 flex h-1.5 w-1.5 rounded-full", dotColor)} />
       )}
       {children}
     </div>
@@ -50,4 +48,3 @@ function Badge({ className, variant, dot, dotColor = "bg-current", children, ...
 }
 
 export { Badge, badgeVariants }
-

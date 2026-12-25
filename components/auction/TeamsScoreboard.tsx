@@ -1,63 +1,26 @@
 "use client";
 
-import { useAuction } from "./AuctionContext";
-import { formatPriceCr } from "@/lib/auction-engine";
-import { getTeam } from "@/lib/design-tokens";
-import { TeamLogo } from "@/components/ui/TeamLogo";
+import { useAuction, type AuctionTeam } from "@/components/auction/AuctionContext";
+import { Meter, PriceTag } from "@/components/ui/primitives";
+import { cn } from "@/lib/utils";
 
-export function TeamsScoreboard() {
-  const { claimedTeams, onlineUsers, room } = useAuction();
-
-  if (!claimedTeams || claimedTeams.length === 0) return null;
-
-  const highestBidder = room?.current_highest_bidder_id;
-
+function Row({ team, onOpen }: { team: AuctionTeam; onOpen: () => void }) {
+  const { me, leader, mode, startingPurse } = useAuction(), leading = leader === team.id;
   return (
-    <div className="w-full overflow-x-auto no-scrollbar shrink-0">
-      <div className="flex gap-3 pb-2 min-w-max">
-        {claimedTeams.map((team: any) => {
-          const teamObj = getTeam(team.team_id);
-          const isOnline = onlineUsers.some((u) => u.team === team.team_id);
-          const isHighest = highestBidder === team.team_id;
-
-          return (
-            <div
-              key={team.id}
-              className={`glass-panel p-3 rounded-xl border flex items-center gap-3 min-w-[170px] transition-all ${
-                isHighest
-                  ? "border-amber-400/50 bg-amber-500/10 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
-                  : "border-white/10 hover:border-white/20"
-              }`}
-            >
-              {/* Franchise Logo */}
-              <TeamLogo teamId={team.team_id} size="sm" />
-
-              {/* Purse & Roster fill info */}
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-mono font-bold text-white truncate max-w-[85px]" title={team.user_name || team.team_id}>
-                    {team.user_name || team.team_id}
-                  </span>
-                  <div
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      isOnline ? "bg-emerald-400 animate-pulse" : "bg-zinc-600"
-                    }`}
-                  />
-                </div>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs font-mono font-black text-amber-300">
-                    {formatPriceCr(Number(team.purse_remaining_cr || 0))}
-                  </span>
-                  <span className="text-[10px] font-mono text-zinc-400">
-                    {team.squad_count || 0}/25 ({team.overseas_count || 0} OS)
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <button type="button" data-team={team.id} onClick={onOpen} aria-label={`${team.id}, ${team.manager}: open squad`} className={cn("w-40 shrink-0 rounded-md border p-2.5 text-left transition-colors lg:flex lg:min-h-[62px] short:min-h-[50px] lg:w-full lg:flex-1 lg:flex-col lg:justify-center lg:px-3 lg:py-1 lg:max-h-24", leading ? "border-team bg-team-soft" : "border-line bg-surface hover:bg-sunken")}>
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-[3px] bg-team" /><span className="font-display text-xl leading-none font-extrabold">{team.id}</span>{team.id === me && <span className="rounded-[5px] bg-gold px-1.5 text-[11px] leading-4 font-bold text-on-gold">You</span>}</span>
+        <PriceTag amountCr={team.purse} className="text-lg" />
+      </span>
+      <Meter value={team.purse} max={startingPurse} label={`${team.id} purse left`} className="my-1.5 shrink-0 short:hidden" />
+      <span className="flex justify-between gap-2 text-[13px] text-faint"><span className={cn("truncate", !team.online && "line-through decoration-1")}>{team.isBot ? "AI" : team.manager}</span><span className="tabular-nums">{team.squadCount}/{mode.squadMax}</span></span>
+    </button>
   );
 }
 
+/** Every franchise with its purse and squad. A strip on phones, a rail on wide screens. */
+export function TeamsScoreboard({ onOpen }: { onOpen: (teamId: string) => void }) {
+  const { teams, me } = useAuction();
+  const ordered = [...teams].sort((a, b) => Number(b.id === me) - Number(a.id === me));
+  return <nav aria-label="Franchises" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-y-auto lg:px-0">{ordered.map((team) => <Row key={team.id} team={team} onOpen={() => onOpen(team.id)} />)}</nav>;
+}

@@ -1,19 +1,18 @@
-import * as React from "react"
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-import { cn } from "@/lib/utils"
-
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "flex h-11 w-full rounded-[8px] border border-white/[0.08] bg-[#0B0F22]/80 px-3 py-2 text-sm text-zinc-100 shadow-inner backdrop-blur-sm transition-colors duration-200 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-zinc-500 focus-visible:outline-none focus-visible:border-red-500/50 focus-visible:ring-1 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:opacity-50 hover:border-white/[0.12] focus-visible:bg-[#0B0F22]",
-        className
-      )}
-      {...props}
-    />
-  )
+function Input({ className, ...props }: ComponentProps<"input">) {
+  return <input className={cn("field", className)} {...props} />;
 }
 
-export { Input }
+function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold">{label}{hint && <span className="text-[13px] font-normal text-faint">{hint}</span>}</span>
+      {children}
+      {error && <span role="alert" className="mt-1.5 block text-[13px] text-signal">{error}</span>}
+    </label>
+  );
+}
+
+export { Field, Input };

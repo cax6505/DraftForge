@@ -1,173 +1,84 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { PlayerCard } from "./PlayerCard";
+import { useDeferredValue, useMemo, useState } from "react";
+import { Search, Star } from "lucide-react";
+import { PlayerProfile, PlayerRow } from "@/components/players/PlayerCard";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, UserX, Star, ChevronLeft, ChevronRight } from "lucide-react";
-import type { PlayerRecord } from "@/lib/types/player";
+import { Card, EmptyState, PriceTag } from "@/components/ui/primitives";
+import { RoleIcon } from "@/components/ui/RoleIcon";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { TeamLogo } from "@/components/ui/TeamLogo";
+import { IPL_TEAMS } from "@/lib/design-tokens";
+import { PLAYERS, ROLE_PLURAL, ROLES, type Player, type Role } from "@/lib/players";
+import { useShortlist } from "@/lib/shortlist";
+import { cn } from "@/lib/utils";
 
-const PAGE_SIZE = 24;
+const PAGE = 50;
+const SORTS = { rating: "Highest rated", price: "Highest price", name: "Name", matches: "Most IPL matches" } as const;
+/** So "Suryakumar", "nortje" and "de kock" all match however the name is accented. */
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const INDEX = PLAYERS.map((player) => ({ player, text: plain(`${player.name} ${player.country} ${player.team ?? ""}`) }));
+const select = "field h-11 min-w-0 text-sm sm:w-auto";
 
-export function ClientDashboard({ initialPlayers }: { initialPlayers: PlayerRecord[] }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeRole, setActiveRole] = useState("ALL");
-  const [shortlistFilter, setShortlistFilter] = useState(false);
-  const [shortlist, setShortlist] = useState<string[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const loadShortlist = useCallback(() => {
-    const stored = JSON.parse(localStorage.getItem("ipl_shortlist") || "[]");
-    setShortlist(stored);
-  }, []);
-
-  useEffect(() => {
-    loadShortlist();
-    const handler = () => loadShortlist();
-    window.addEventListener("shortlist-change", handler);
-    return () => window.removeEventListener("shortlist-change", handler);
-  }, [loadShortlist]);
-
-  const roleCounts = useMemo(() => {
-    const counts = { ALL: initialPlayers.length, BAT: 0, BOWL: 0, AR: 0, WK: 0, OVERSEAS: 0 };
-    initialPlayers.forEach((p) => {
-      const r = p.role.toUpperCase();
-      if (r === "BAT") counts.BAT++;
-      else if (r === "BOWL") counts.BOWL++;
-      else if (r === "AR") counts.AR++;
-      else if (r === "WK") counts.WK++;
-      if (p.is_overseas) counts.OVERSEAS++;
-    });
-    return counts;
-  }, [initialPlayers]);
-
-  const filteredPlayers = useMemo(() => {
-    return initialPlayers.filter((player) => {
-      const matchesSearch = player.name.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      let matchesRole = true;
-      if (activeRole === "OVERSEAS") {
-        matchesRole = player.is_overseas;
-      } else if (activeRole !== "ALL") {
-        matchesRole = player.role.toUpperCase() === activeRole;
-      }
-
-      const matchesShortlist = !shortlistFilter || shortlist.includes(player.id);
-      return matchesSearch && matchesRole && matchesShortlist;
-    });
-  }, [initialPlayers, searchQuery, activeRole, shortlistFilter, shortlist]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, activeRole, shortlistFilter]);
-
-  const totalPages = Math.ceil(filteredPlayers.length / PAGE_SIZE) || 1;
-  const paginatedPlayers = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredPlayers.slice(start, start + PAGE_SIZE);
-  }, [filteredPlayers, currentPage]);
-
+function Directory({ onOpen }: { onOpen: (player: Player) => void }) {
+  const [query, setQuery] = useState(""), [role, setRole] = useState<Role | "ALL">("ALL"), [team, setTeam] = useState("ALL"), [origin, setOrigin] = useState("ALL"), [sort, setSort] = useState<keyof typeof SORTS>("rating"), [starred, setStarred] = useState(false), [limit, setLimit] = useState(PAGE);
+  const shortlist = useShortlist(), search = plain(useDeferredValue(query).trim());
+  const found = useMemo(() => {
+    const list = INDEX.filter(({ player, text }) => text.includes(search) && (role === "ALL" || player.role === role) && (!starred || shortlist.includes(player.id))
+      && (team === "ALL" || (team === "RELEASED" ? player.status === "released" : team === "RETIRED" ? player.status === "retired" : player.team === team))
+      && (origin === "ALL" || (origin === "INDIAN" ? !player.overseas : origin === "OVERSEAS" ? player.overseas : !player.capped))).map((entry) => entry.player);
+    return list.sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "price" ? (b.price ?? 0) - (a.price ?? 0) : sort === "matches" ? (b.stats?.matches ?? 0) - (a.stats?.matches ?? 0) : Number(a.legend) - Number(b.legend) || b.rating - a.rating);
+  }, [search, role, team, origin, sort, starred, shortlist]);
+  const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setLimit(PAGE); };
+  const reset = () => { setQuery(""); setRole("ALL"); setTeam("ALL"); setOrigin("ALL"); setStarred(false); setLimit(PAGE); };
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {/* Search & Filter Bar */}
-      <div className="glass-panel p-4 rounded-2xl border border-white/10 flex flex-col lg:flex-row gap-4 items-center justify-between">
-        {/* Search Input */}
-        <div className="relative w-full lg:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
-          <Input
-            placeholder="Search players..."
-            className="pl-10 h-10 bg-black/40 border-white/15 text-white text-sm rounded-xl focus:border-amber-400 font-sans"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+    <>
+      <div className="mb-4 space-y-3">
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <label className="relative flex-1"><span className="sr-only">Search players</span><Search aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-faint" /><Input type="search" value={query} onChange={(event) => change(setQuery)(event.target.value)} placeholder="Search by name, country or team" className="pl-10" /></label>
+          <SegmentedControl label="Role" hideLabel value={role} onChange={change(setRole)} className="lg:w-[520px]" options={[{ value: "ALL", label: "All" }, ...ROLES.map((value) => ({ value, label: value === "AR" ? "All-round" : ROLE_PLURAL[value] }))]} />
         </div>
-
-        {/* Role Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0">
-          {[
-            { id: "ALL", label: "All", count: roleCounts.ALL },
-            { id: "BAT", label: "Batters", count: roleCounts.BAT },
-            { id: "BOWL", label: "Bowlers", count: roleCounts.BOWL },
-            { id: "AR", label: "All-Rounders", count: roleCounts.AR },
-            { id: "WK", label: "Keepers", count: roleCounts.WK },
-            { id: "OVERSEAS", label: "Overseas", count: roleCounts.OVERSEAS },
-          ].map((tab) => {
-            const isActive = activeRole === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveRole(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 border ${
-                  isActive
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                    : "bg-white/5 text-zinc-400 border-white/10 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded ${isActive ? "bg-amber-500/30 text-amber-200" : "bg-black/30 text-zinc-500"}`}>
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Shortlist Toggle Button */}
-          <button
-            onClick={() => setShortlistFilter(!shortlistFilter)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 border ${
-              shortlistFilter
-                ? "bg-red-500/20 text-red-400 border-red-500/40"
-                : "bg-white/5 text-zinc-400 border-white/10 hover:text-white hover:bg-white/10"
-            }`}
-          >
-            <Star className={`h-3.5 w-3.5 ${shortlistFilter ? "fill-red-400 text-red-400" : ""}`} />
-            <span>Shortlist ({shortlist.length})</span>
-          </button>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <select aria-label="Team" value={team} onChange={(event) => change(setTeam)(event.target.value)} className={select}><option value="ALL">All teams</option>{IPL_TEAMS.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}<option value="RELEASED">Released</option><option value="RETIRED">Retired</option></select>
+          <select aria-label="Origin" value={origin} onChange={(event) => change(setOrigin)(event.target.value)} className={select}><option value="ALL">Indian and overseas</option><option value="INDIAN">Indian</option><option value="OVERSEAS">Overseas</option><option value="UNCAPPED">Uncapped</option></select>
+          <select aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value as keyof typeof SORTS)} className={select}>{Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <Button variant="secondary" aria-pressed={starred} onClick={() => change(setStarred)(!starred)} className={cn(starred && "border-gold bg-gold-tint text-gold-ink hover:bg-gold-tint")}><Star className={cn(starred && "fill-current")} />Shortlist{shortlist.length > 0 && ` (${shortlist.length})`}</Button>
+          <p role="status" className="col-span-2 self-center text-sm text-soft sm:ml-auto">{found.length} {found.length === 1 ? "player" : "players"}</p>
         </div>
       </div>
+      <Card className="overflow-hidden">
+        {found.length ? <ul>{found.slice(0, limit).map((player) => <PlayerRow key={player.id} player={player} onOpen={() => onOpen(player)} />)}</ul>
+          : starred && !shortlist.length ? <EmptyState title="Your shortlist is empty" detail="Star players here or during an auction. In solo auctions you can skip straight to them." action={<Button variant="secondary" onClick={() => setStarred(false)}>Show all players</Button>} />
+            : <EmptyState title="No players match" detail="Try a different spelling, or clear the filters." action={<Button variant="secondary" onClick={reset}>Clear filters</Button>} />}
+      </Card>
+      {found.length > limit && <div className="mt-5 text-center"><Button variant="secondary" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, found.length - limit)} more</Button></div>}
+    </>
+  );
+}
 
-      {/* Results Meta & Pagination Header */}
-      <div className="flex items-center justify-between px-1">
-        <span className="text-xs text-zinc-400 font-medium">
-          Showing <span className="text-white font-semibold">{paginatedPlayers.length}</span> of <span className="text-white font-semibold">{filteredPlayers.length}</span> players
-        </span>
+function Squads({ onOpen }: { onOpen: (player: Player) => void }) {
+  const [team, setTeam] = useState<string>("CSK"), squad = PLAYERS.filter((player) => player.team === team), details = IPL_TEAMS.find((entry) => entry.id === team)!;
+  return (
+    <>
+      <nav aria-label="Franchise" className="mb-4 flex gap-2 overflow-x-auto p-1">{IPL_TEAMS.map((entry) => <button key={entry.id} type="button" aria-pressed={team === entry.id} onClick={() => setTeam(entry.id)} className={cn("rounded-sm outline-offset-2 transition-opacity", team === entry.id ? "outline-2 outline-ink" : "opacity-55 hover:opacity-100")}><TeamLogo teamId={entry.id} size="lg" /></button>)}</nav>
+      <section data-team={team} key={team} className="animate-rise">
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-t-lg bg-team p-6 text-team-on"><h2 className="headline text-4xl sm:text-5xl">{details.name}</h2><p className="font-semibold">{squad.length} players, {squad.filter((player) => player.overseas).length} overseas, <PriceTag amountCr={squad.reduce((sum, player) => sum + (player.price ?? 0), 0)} className="text-xl" /> in salaries</p></header>
+        <div className="grid gap-x-8 gap-y-6 rounded-b-lg border border-t-0 border-line bg-surface p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
+          {ROLES.map((role) => <section key={role}><h3 className="mb-1 flex items-center gap-2 font-semibold"><RoleIcon role={role} className="size-4 text-faint" />{ROLE_PLURAL[role]}</h3><ul>{squad.filter((player) => player.role === role).sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).map((player) => <li key={player.id} className="border-t border-line"><button type="button" onClick={() => onOpen(player)} className="-mx-2 flex w-[calc(100%+16px)] items-baseline justify-between gap-3 rounded-sm px-2 py-2 text-left hover:bg-sunken"><span className="min-w-0 truncate">{player.name}{player.overseas && <span className="ml-1.5 text-[13px] text-faint">Overseas</span>}</span><PriceTag amountCr={player.price} className="text-lg" /></button></li>)}</ul></section>)}
+        </div>
+      </section>
+    </>
+  );
+}
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-            disabled={currentPage === 1}
-            className="h-8 w-8 rounded-lg glass-panel flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-30"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="text-xs text-zinc-300 font-medium">
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-            disabled={currentPage >= totalPages}
-            className="h-8 w-8 rounded-lg glass-panel flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-30"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Player Grid */}
-      {paginatedPlayers.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {paginatedPlayers.map((player) => (
-            <PlayerCard key={player.id} player={player} />
-          ))}
-        </div>
-      ) : (
-        <div className="glass-panel p-16 rounded-3xl text-center border-dashed border-white/10">
-          <UserX className="h-10 w-10 text-zinc-600 mx-auto mb-3" />
-          <h3 className="font-display font-bold text-base text-white">No players found</h3>
-          <p className="text-xs text-zinc-500 mt-1">
-            Try adjusting your search or filter.
-          </p>
-        </div>
-      )}
-    </div>
+export function ClientDashboard() {
+  const [view, setView] = useState<"all" | "squads">("all"), [open, setOpen] = useState<Player | null>(null);
+  return (
+    <>
+      <SegmentedControl label="View" hideLabel value={view} onChange={setView} className="mb-4 max-w-sm" options={[{ value: "all", label: "All players" }, { value: "squads", label: "2027 squads" }]} />
+      {view === "all" ? <Directory onOpen={setOpen} /> : <Squads onOpen={setOpen} />}
+      <PlayerProfile player={open} onClose={() => setOpen(null)} />
+    </>
   );
 }

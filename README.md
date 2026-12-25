@@ -1,202 +1,72 @@
-<div align="center">
+# DraftForge
 
-# 🏏 DraftForge | IPL Mega Auction Simulator
+An IPL auction simulator. Take over a franchise and build a squad under the hammer, alone against AI franchises or live with up to nine friends.
 
-<p align="center">
-  <b>A real-time, multi-client IPL Cricket Manager Mega Auction War Room.</b><br />
-  Experience the tactical intensity of the IPL Mega Auction live in your browser.
-</p>
+- **Solo auctions** run entirely in the browser against up to nine AI franchises, each with its own purse, plan and style. No account or database needed. Pause, skip ahead or resume later.
+- **Live rooms** hold ten managers plus spectators. Share a code, pick franchises and bid. The database owns the clock and the money, so nobody can bid late, overspend or end a lot early.
+- **Three auctions**: the full mega auction (362 players), a quick draft (160) and all-time greats (181).
+- **Real players**: 471 in all, including every IPL 2027 squad, with prices, auction history and career numbers.
+- **Results**: every squad is graded on its strongest legal XI, with standings, biggest buys, steals against real prices, sharing and CSV export.
 
-[![Next.js](https://img.shields.io/badge/Next.js-14.2-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-Realtime-emerald?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+## Run it
 
-</div>
-
----
-
-## 📌 Overview
-
-**DraftForge** is a web-based, real-time multiplayer cricket manager draft room simulator built for IPL enthusiasts and strategy gaming fans. It mirrors the exact mechanics, financial constraints, and excitement of the official **IPL Mega Auction**.
-
-Users can create or join public and private war rooms, claim any of the 10 official IPL franchises (CSK, MI, RCB, KKR, etc.), participate in live sub-second bidding wars, track real-time squad statistics, and view comprehensive post-game leaderboards.
-
----
-
-## 🔥 Key Features
-
-- ⚡ **Sub-Second Real-Time Bidding**: Powered by **Supabase Realtime Broadcast Channels** for instantaneous state synchronization across all connected clients.
-- 🔒 **Atomic Concurrency Protection**: High-frequency bids are processed securely via custom PostgreSQL RPC functions (`execute_bid`) utilizing `FOR UPDATE` row-level database locks to eliminate race conditions.
-- 📈 **Official Bidding Ladder Increments**: Automatically computes realistic IPL bidding steps:
-  - Base price up to ₹1.00 Cr: **₹5 Lakh / ₹10 Lakh increments**
-  - ₹1.00 Cr to ₹2.00 Cr: **₹10 Lakh / ₹20 Lakh increments**
-  - ₹2.00 Cr to ₹5.00 Cr: **₹25 Lakh increments**
-  - ₹5.00 Cr+: **₹50 Lakh increments**
-- 🛡️ **Squad & Purse Constraints**: Enforces official IPL squad building rules:
-  - Total Purse: **₹120.00 Crores** per team
-  - Squad Size: **18 to 25 players**
-  - Overseas Quota: **Maximum 8 overseas players**
-- 🎮 **Multiple Game Modes**:
-  - **Full Mega Auction**: Complete player pool across all sets.
-  - **Mock 2026 Draft**: Curated star player pool for quick strategic drafts.
-  - **Retired Legends**: Draft iconic past cricket legends.
-- 🌐 **Room Discovery & Custom Lobbies**: Search public war rooms or create private 6-digit room code lobbies with customizable timers (5s, 10s, 15s, 30s).
-- 💬 **Live War Room Chat & Activity Feed**: Real-time room chat and live ticker feed tracking all bids, sold events, and unsold updates.
-- 📊 **Post-Auction Summary & Roster Analytics**: Detailed post-game results page compiling franchise rosters, purse remaining, overseas ratios, and squad balance metrics.
-
----
-
-## 🛠️ Technology Stack
-
-| Layer | Technology | Description |
-| :--- | :--- | :--- |
-| **Framework** | [Next.js 14](https://nextjs.org/) | App Router, Server Components, & API Routes |
-| **Language** | [TypeScript](https://www.typescriptlang.org/) | Strict type-safety across client & server |
-| **Database** | [PostgreSQL / Supabase](https://supabase.com/) | Relational database & Row-Level Security (RLS) |
-| **Realtime** | [Supabase Realtime](https://supabase.com/realtime) | WebSocket broadcast channels & database change streams |
-| **Styling** | [Tailwind CSS](https://tailwindcss.com/) | Dark mode styling, custom gradients, & glassmorphism |
-| **Icons** | [Lucide React](https://lucide.dev/) | Crisp, modern UI icons |
-
----
-
-## 📁 Codebase Directory Structure
-
-```
-IPL-Auction-simulator/
-├── app/                              # Next.js App Router root
-│   ├── api/                          # RESTful API route handlers
-│   │   ├── health/                   # System health check endpoint
-│   │   └── rooms/                    # Room management API endpoints
-│   ├── guide/                        # Rules handbook & bidding strategy (/guide)
-│   ├── players/                      # Complete searchable player registry (/players)
-│   ├── rooms/                        # Public rooms directory (/rooms)
-│   │   └── [code]/                   # Dynamic lobby wrapper under 6-digit code
-│   │       ├── auction/              # Real-time bidding war room UI
-│   │       └── results/              # Post-game leaderboard & roster breakdown
-│   ├── globals.css                   # Global Tailwind utilities & ambient animations
-│   ├── layout.tsx                    # Root layout wrapper & font provider
-│   └── page.tsx                      # Landing home page
-│
-├── components/                       # Modular React components
-│   ├── auction/                      # War room bidding components
-│   │   ├── ActivePlayerCard.tsx      # Current player on bid card with live timer
-│   │   ├── AuctionContext.tsx       # State provider for realtime socket events
-│   │   ├── AuctionHeader.tsx         # Room title, timer, status, & share actions
-│   │   ├── AuctionLobby.tsx          # Pre-game team selection lobby
-│   │   ├── AuctionOverlays.tsx       # SOLD / UNSOLD modal animations & squad drawer
-│   │   ├── AuctionTabs.tsx           # Room chat, activity feed, & franchise rosters
-│   │   ├── BidControls.tsx           # Quick bid button & purse validator
-│   │   ├── MySquadDrawer.tsx         # Slide-out squad management drawer
-│   │   ├── TeamsScoreboard.tsx       # Real-time purse & squad size scoreboard
-│   │   └── UpcomingQueue.tsx         # Up-next player bidding queue
-│   ├── layout/                       # UI shells (Navbar, Footer)
-│   ├── players/                      # Player registry search, filter, & cards
-│   └── ui/                           # Reusable UI primitives (Buttons, Badges, Logos)
-│
-├── lib/                              # Core engines and database utilities
-│   ├── auction-engine.ts             # Deterministic bid increment & validation logic
-│   ├── design-tokens.ts              # Franchise colors, badges, & visual tokens
-│   ├── supabase.ts                   # Supabase client connection setup
-│   └── types/                        # TypeScript interfaces & types
-│
-├── public/                           # Static assets
-│   └── logos/                        # Official high-resolution SVG & PNG franchise logos
-│
-└── scripts/                          # PostgreSQL database migrations & data seeders
-```
-
----
-
-## ⚡ Real-Time Bidding Architecture
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Franchise Manager
-    participant Client as Next.js Web Client
-    participant RPC as PostgreSQL (execute_bid RPC)
-    participant DB as Supabase DB (rooms & bids)
-    participant RT as Supabase Realtime Broadcast
-
-    User->>Client: Clicks "Place Bid (₹X Cr)"
-    Client->>RPC: Call execute_bid(room_id, player_id, team_id, amount)
-    Note over RPC: FOR UPDATE Lock on Room & Franchise
-    RPC->>DB: Validate Purse & Squad Limits
-    alt Validation Passed
-        RPC->>DB: Update room.current_bid_cr & current_highest_bidder
-        RPC->>DB: Insert new bid record into room_bids
-        RPC-->>Client: Returns Success (True)
-        DB->>RT: Trigger Realtime Broadcast Event
-        RT-->>Client: Broadcast new bid to ALL connected war room clients!
-    else Validation Failed
-        RPC-->>Client: Returns Error (Purse exceeded / Invalid increment)
-    end
-```
-
----
-
-## 🛠️ Getting Started
-
-### Prerequisites
-
-- **Node.js**: v18.0.0 or higher
-- **Package Manager**: `npm` or `pnpm`
-- **Database**: A [Supabase](https://supabase.com/) project
-
-### Environment Setup
-
-Create a `.env.local` file in the root directory:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-### Database Migration & Seeding
-
-Run the SQL scripts located in the `scripts/` folder in your Supabase SQL Editor in numerical order:
-
-1. `scripts/01-create-players-table.sql`
-2. `scripts/02-create-teams-and-players.sql`
-3. `scripts/03-setup-auction-rooms.sql`
-4. `scripts/04-enable-realtime.sql`
-5. `scripts/06-atomic-bids.sql`
-6. `scripts/12-transactional-advance.sql`
-
-### Local Development
+You need Node.js 20.9 or newer.
 
 ```bash
-# Clone the repository
-git clone https://github.com/cax6505/DraftForge.git
-cd DraftForge
-
-# Install dependencies
 npm install
-
-# Start the local development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+Open http://localhost:3000. Solo auctions, the player directory and the guide work straight away.
 
----
+### Add multiplayer
 
-## 📜 Database SQL Migrations
+1. Create a [Supabase](https://supabase.com/) project.
+2. In its SQL editor, run `supabase/schema.sql`, then `supabase/seed.sql`. Both are safe to run again, and upgrading an older DraftForge database keeps its rooms.
+3. Put the project's URL and anon key in `.env.local`, then restart:
 
-The `scripts/` directory contains all SQL scripts for setting up schema tables, indexes, RPC functions, and seeds:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-- `01-create-players-table.sql`: Primary player schema.
-- `02-create-teams-and-players.sql`: Initial franchise definitions.
-- `03-setup-auction-rooms.sql`: Auction rooms, bids, and sold players tables.
-- `04-enable-realtime.sql`: Enables Supabase publication streams.
-- `06-atomic-bids.sql`: Concurrency-safe bid execution RPC.
-- `12-transactional-advance.sql`: Player state advancement RPC.
+`/api/health` reports `"multiplayer": "ready"` once it can reach the database and finds the schema.
 
----
+> The numbered SQL files and `seed-*` scripts directly under `scripts/` are the old setup. Don't run them on a current database: some of them delete rooms or restore open write access.
 
-## 🤝 Contributing
+## How it fits together
+
+| Path | What it does |
+| --- | --- |
+| `lib/auction-engine.ts` | The rules: bid ladder, squad limits, purse reserve, modes |
+| `lib/players.ts`, `lib/data/players.json` | Player pool and lot order |
+| `lib/solo/` | AI franchises and the pacing of a solo auction |
+| `lib/results.ts` | Best XI and squad grades |
+| `lib/room-api.ts` | Typed calls to the database functions |
+| `supabase/schema.sql` | Tables, access rules and the functions that run live auctions |
+| `components/auction/` | `RoomProvider` and `SoloProvider` produce the same state, so one set of screens serves both |
+| `docs/DESIGN.md` | Design system |
+
+In a live room, browsers can only read tables. Every change goes through a database function that checks a private seat token, locks the room and uses the server's clock. Browsers follow along over Supabase Realtime, and fall back to polling when that connection is down.
+
+## Commands
+
+| Command | |
+| --- | --- |
+| `npm run lint`, `npm run typecheck`, `npm test` | Checks. The tests include full simulated auctions |
+| `npm run test:db` | Tests a real database. Set `TEST_SUPABASE_URL` and `TEST_SUPABASE_ANON_KEY`, and use a scratch project because it creates rooms |
+| `npm run data:build` | Rebuilds `players.json` from its sources (Python 3, no packages) |
+| `npm run data:seed` | Rewrites `supabase/seed.sql`. Run it after changing players or rules, then run the seed in Supabase |
+
+## Player data
+
+Squads, prices and personal details are adapted from [Wikipedia](https://en.wikipedia.org/wiki/List_of_2027_Indian_Premier_League_personnel_changes) (CC BY-SA 4.0). Career numbers are computed from [Cricsheet](https://cricsheet.org/) ball-by-ball records (ODC-By) of every IPL match from 2008 to 2026. Older auction prices come from `Ipl players dataset/`.
+
+The build stops if the squads don't match the official total for every franchise. Two things to know: base prices marked "estimated" have no official source, and match counts leave out games abandoned before a ball was bowled.
+
+DraftForge is a fan project, not affiliated with the BCCI, the IPL or any franchise.
+
+## Contributing
 
 Contributions are welcome! If you'd like to improve the simulator or add new features:
 
@@ -208,7 +78,7 @@ Contributions are welcome! If you'd like to improve the simulator or add new fea
 
 ---
 
-## 📄 License
+## License
 
 Distributed under the **MIT License**. See `LICENSE` for more information.
 
