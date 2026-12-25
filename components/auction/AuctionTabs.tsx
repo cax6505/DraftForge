@@ -5,9 +5,9 @@ import { useAuction } from "@/components/auction/AuctionContext";
 import { SquadBoard } from "@/components/auction/MySquadDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PlayerFace } from "@/components/ui/PlayerPhoto";
 import { PriceTag } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { getTeam } from "@/lib/design-tokens";
 import { getPlayer } from "@/lib/players";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,8 @@ function BidHistory() {
       {bids.length ? (
         <ol className="min-h-0 flex-1 overflow-y-auto">
           {[...bids].reverse().map((bid, index) => (
-            <li key={bid.key} data-team={bid.teamId} className={cn("flex items-center gap-3 px-4", index === 0 ? "animate-rise bg-team py-2.5 text-team-on" : "border-b border-line py-2")}>
+            <li key={bid.key} data-team={bid.teamId} className={cn("flex items-center gap-3 px-4", index === 0 ? "animate-rise bg-team py-2.5 text-team-on" : "border-b border-line py-1.5")}>
+              <TeamLogo teamId={bid.teamId} size="sm" onTeam={index === 0} className={cn(index === 0 ? "size-10" : "size-7")} />
               <span className={cn("w-14 font-display leading-none font-extrabold", index === 0 ? "text-2xl" : "text-lg")}>{bid.teamId}</span>
               <span className={cn("flex-1 truncate text-[13px]", index > 0 && "text-faint")}>{bid.teamId === me ? "You" : index === 0 ? getTeam(bid.teamId)?.name : ""}</span>
               <PriceTag amountCr={bid.amount} className={index === 0 ? "text-2xl" : "text-lg text-soft"} />
@@ -39,7 +40,7 @@ function Sales() {
     <ul>
       {sales.slice(-40).reverse().map((sale) => {
         const player = getPlayer(sale.playerId);
-        return player && <li key={sale.playerId} className="flex items-center gap-3 border-b border-line py-2 last:border-0"><PlayerFace player={player} team={sale.teamId} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate leading-tight font-medium">{player.name}</span><span className="text-[13px] text-faint">{sale.teamId}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>;
+        return player && <li key={sale.playerId} className="flex items-center gap-3 border-b border-line py-2 last:border-0"><TeamLogo teamId={sale.teamId} size="sm" className="size-9" /><span className="min-w-0 flex-1"><span className="block truncate leading-tight font-medium">{player.name}</span><span className="text-[13px] text-faint">{sale.teamId}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>;
       })}
     </ul>
   );

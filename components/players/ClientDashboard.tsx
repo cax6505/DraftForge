@@ -5,7 +5,6 @@ import { Search, Star } from "lucide-react";
 import { PlayerCard, PlayerProfile } from "@/components/players/PlayerCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PlayerFace } from "@/components/ui/PlayerPhoto";
 import { Card, EmptyState, PriceTag } from "@/components/ui/primitives";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -62,11 +61,11 @@ function Squads({ onOpen, first }: { onOpen: (player: Player) => void; first: st
   const [team, setTeam] = useState<string>(first), squad = PLAYERS.filter((player) => player.team === team), details = IPL_TEAMS.find((entry) => entry.id === team)!;
   return (
     <>
-      <nav aria-label="Franchise" className="mb-4 flex gap-2 overflow-x-auto p-1">{IPL_TEAMS.map((entry) => <button key={entry.id} type="button" aria-pressed={team === entry.id} onClick={() => setTeam(entry.id)} className={cn("rounded-sm outline-offset-2 transition-opacity", team === entry.id ? "outline-2 outline-ink" : "opacity-55 hover:opacity-100")}><TeamLogo teamId={entry.id} size="lg" /></button>)}</nav>
+      <nav aria-label="Franchise" className="mb-4 flex gap-2 overflow-x-auto p-1">{IPL_TEAMS.map((entry) => <button key={entry.id} type="button" aria-pressed={team === entry.id} onClick={() => setTeam(entry.id)} data-team={entry.id} className={cn("poster shrink-0 rounded-md p-2 outline-gold transition-[filter] duration-200", team === entry.id ? "outline-3" : "brightness-65 hover:brightness-100")}><TeamLogo teamId={entry.id} size="lg" onTeam /></button>)}</nav>
       <section data-team={team} key={team} className="animate-rise">
-        <header className="flex flex-wrap items-end justify-between gap-4 rounded-t-lg bg-team p-6 text-team-on"><h2 className="headline text-4xl sm:text-5xl">{details.name}</h2><p className="font-semibold">{squad.length} players, {squad.filter((player) => player.overseas).length} overseas, <PriceTag amountCr={squad.reduce((sum, player) => sum + (player.price ?? 0), 0)} className="text-xl" /> in salaries</p></header>
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-t-lg bg-team p-6 text-team-on"><div className="flex items-center gap-5"><TeamLogo teamId={team} size="xl" onTeam /><h2 className="headline text-4xl sm:text-5xl">{details.name}</h2></div><p className="font-semibold">{squad.length} players, {squad.filter((player) => player.overseas).length} overseas, <PriceTag amountCr={squad.reduce((sum, player) => sum + (player.price ?? 0), 0)} className="text-xl" /> in salaries</p></header>
         <div className="grid gap-x-8 gap-y-6 rounded-b-lg border border-t-0 border-line bg-surface p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
-          {ROLES.map((role) => <section key={role}><h3 className="mb-1 flex items-center gap-2 font-semibold"><RoleIcon role={role} className="size-4 text-faint" />{ROLE_PLURAL[role]}</h3><ul>{squad.filter((player) => player.role === role).sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).map((player) => <li key={player.id} className="border-t border-line"><button type="button" onClick={() => onOpen(player)} className="-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-sm px-2 py-1.5 text-left hover:bg-sunken"><PlayerFace player={player} team={team} size="sm" /><span className="min-w-0 flex-1 truncate">{player.name}{player.overseas && <span className="ml-1.5 text-[13px] text-faint">Overseas</span>}</span><PriceTag amountCr={player.price} className="text-lg" /></button></li>)}</ul></section>)}
+          {ROLES.map((role) => <section key={role}><h3 className="mb-1 flex items-center gap-2 font-semibold"><RoleIcon role={role} className="size-4 text-faint" />{ROLE_PLURAL[role]}</h3><ul>{squad.filter((player) => player.role === role).sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).map((player) => <li key={player.id} className="border-t border-line"><button type="button" onClick={() => onOpen(player)} className="-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-sm px-2 py-1.5 text-left hover:bg-sunken"><span className="min-w-0 flex-1 truncate">{player.name}{player.overseas && <span className="ml-1.5 text-[13px] text-faint">Overseas</span>}</span><PriceTag amountCr={player.price} className="text-lg" /></button></li>)}</ul></section>)}
         </div>
       </section>
     </>

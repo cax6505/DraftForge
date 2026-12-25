@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivePlayerCard } from "@/components/auction/ActivePlayerCard";
 import { AuctionHeader } from "@/components/auction/AuctionHeader";
 import { AuctionSounds, StatusBanner } from "@/components/auction/AuctionOverlays";
@@ -8,6 +8,7 @@ import { AuctionTabs } from "@/components/auction/AuctionTabs";
 import { BidControls, BidSlab } from "@/components/auction/BidControls";
 import SquadDrawer from "@/components/auction/MySquadDrawer";
 import { TeamsScoreboard } from "@/components/auction/TeamsScoreboard";
+import { IPL_TEAMS } from "@/lib/design-tokens";
 
 /**
  * The live auction screen: one arena with the numbers docked under it.
@@ -15,6 +16,8 @@ import { TeamsScoreboard } from "@/components/auction/TeamsScoreboard";
  */
 export function AuctionRoom() {
   const [squad, setSquad] = useState<string | null>(null);
+  // Fetch the big logos up front, so a new leader's is on stage the moment they bid.
+  useEffect(() => { for (const team of IPL_TEAMS) new Image().src = `/logos/${team.id.toLowerCase()}.svg`; }, []);
   return (
     <div data-immersive className="pb-[138px] lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_380px]">
       <AuctionSounds />

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import credits from "@/lib/data/photo-credits.json";
-import photoIds from "@/lib/data/photo-ids.json";
 import { MODES, bidBlock, bidOptions, maxBid, nextBid, type ModeId } from "@/lib/auction-engine";
 import { IPL_TEAMS } from "@/lib/design-tokens";
 import { formatPrice } from "@/lib/format-price";
@@ -103,13 +101,8 @@ test("lots are drawn at random inside each set, and sets keep their order", () =
   assert.equal(new Set([1, 2, 3, 4, 5, 6].map((seed) => createSolo({ teamId: "CSK", name: "Me", mode: "mega_auction", opponents: 9, purse: 120, timer: 10, seed }).queue[0].playerId)).size > 1, true);
 });
 
-test("every photo belongs to a player and carries a credit", () => {
-  assert.equal(new Set(photoIds).size, photoIds.length);
-  for (const id of photoIds) {
-    const credit = (credits as Record<string, { artist: string; license: string; source: string }>)[id];
-    assert.ok(getPlayer(id), id); assert.ok(credit?.artist && credit.license && credit.source, `${id} has no credit`);
-    for (const file of [`${id}.webp`, `${id}-s.webp`]) assert.ok(existsSync(`public/players/${file}`), file);
-  }
+test("every franchise has a logo in both sizes", () => {
+  for (const { id } of IPL_TEAMS) for (const file of [`${id.toLowerCase()}.svg`, `small/${id.toLowerCase()}.webp`]) assert.ok(existsSync(`public/logos/${file}`), file);
 });
 
 test("best XI obeys selection rules", () => {

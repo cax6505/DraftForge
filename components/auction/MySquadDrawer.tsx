@@ -2,7 +2,7 @@
 
 import { useAuction } from "@/components/auction/AuctionContext";
 import { Dialog } from "@/components/ui/dialog";
-import { PlayerFace } from "@/components/ui/PlayerPhoto";
+import { PlayerAvatar } from "@/components/ui/PlayerAvatar";
 import { PriceTag, Stat } from "@/components/ui/primitives";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { TeamLogo } from "@/components/ui/TeamLogo";
@@ -19,7 +19,7 @@ export function SquadList({ report, xi }: { report: TeamReport; xi?: Player[] })
       {ROLES.filter((role) => report.roles[role]).map((role) => (
         <section key={role}>
           <h3 className="flex items-center gap-2 pb-1 font-semibold"><RoleIcon role={role} className="size-4 text-faint" />{ROLE_PLURAL[role]}<span className="font-normal text-faint">{report.roles[role]}</span></h3>
-          <ul>{report.squad.filter(({ player }) => player.role === role).map(({ player, price }) => <li key={player.id} className="flex items-center gap-3 border-t border-line py-1.5"><PlayerFace player={player} team={report.teamId} size="sm" /><span className="min-w-0 flex-1 truncate">{player.name}{player.overseas && <span className="ml-2 text-[13px] text-faint">Overseas</span>}{xi?.includes(player) && <span className="ml-2 text-[13px] font-semibold text-pitch">XI</span>}</span><PriceTag amountCr={price} className="text-lg" /></li>)}</ul>
+          <ul>{report.squad.filter(({ player }) => player.role === role).map(({ player, price }) => <li key={player.id} className="flex items-center gap-3 border-t border-line py-1.5"><span className="min-w-0 flex-1 truncate">{player.name}{player.overseas && <span className="ml-2 text-[13px] text-faint">Overseas</span>}{xi?.includes(player) && <span className="ml-2 text-[13px] font-semibold text-pitch">XI</span>}</span><PriceTag amountCr={price} className="text-lg" /></li>)}</ul>
         </section>
       ))}
     </div>
@@ -46,7 +46,7 @@ export function SquadBoard({ teamId }: { teamId: string }) {
           <section key={role}>
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><RoleIcon role={role} className="size-4 text-faint" />{ROLE_PLURAL[role]}<span className="font-normal text-faint tabular-nums">{bought.length}/{plan[role]}</span></h3>
             <ul className="grid grid-cols-6 gap-x-2 gap-y-2.5">
-              {bought.map(({ player, price }) => <li key={player.id} title={`${player.name}, ${formatPrice(price)}`} className="min-w-0 animate-rise text-center"><PlayerFace player={player} team={teamId} size="md" className="mx-auto size-11" /><span className="mt-1 block truncate text-xs leading-tight">{player.name.split(" ").at(-1)}</span></li>)}
+              {bought.map(({ player, price }) => <li key={player.id} title={`${player.name}, ${formatPrice(price)}`} className="min-w-0 animate-rise text-center"><PlayerAvatar name={player.name} team={teamId} className="rounded-full" /><span className="mt-1 block truncate text-xs leading-tight">{player.name.split(" ").at(-1)}</span></li>)}
               {Array.from({ length: Math.max(0, plan[role] - bought.length) }, (_, index) => <li key={index} aria-hidden="true"><span className="mx-auto block size-11 rounded-full border border-dashed border-line-strong" /></li>)}
             </ul>
           </section>

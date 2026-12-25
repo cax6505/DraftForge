@@ -13,7 +13,6 @@ import { Card, Chip, Skeleton } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { DEFAULT_MODE, DEFAULT_PURSE, DEFAULT_TIMER, getMode, type ModeId } from "@/lib/auction-engine";
-import { getPlayer } from "@/lib/players";
 import { api, RoomError, type OpenRoom, type Seat } from "@/lib/room-api";
 import { NAME_KEY, saveSeat, useStored, writeStored } from "@/lib/session";
 
@@ -93,7 +92,7 @@ function OpenRooms() {
 export function RoomsHub() {
   return (
     <main>
-      <ArenaHeader title="Play with friends" team="DC" players={["rishabh-pant", "ravindra-jadeja", "sanju-samson"].map((id) => getPlayer(id))} description="Up to ten managers bid live in one room. Share the code, pick a franchise each and start when everyone is in." />
+      <ArenaHeader title="Play with friends" description="Up to ten managers bid live in one room. Share the code, pick a franchise each and start when everyone is in." />
       <div className="page grid pt-6 pb-10 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]"><HostForm /><div className="space-y-5 max-lg:order-first"><Card className="p-5"><h2 className="headline mb-4 text-3xl">Have a code?</h2><JoinByCode /></Card><OpenRooms /></div></div>
     </main>
   );

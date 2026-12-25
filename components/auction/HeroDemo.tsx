@@ -8,7 +8,6 @@ import { BidSlab } from "@/components/auction/BidControls";
 import { SoloProvider } from "@/components/auction/SoloProvider";
 import { TeamsScoreboard } from "@/components/auction/TeamsScoreboard";
 import { Button } from "@/components/ui/button";
-import { hasPhoto } from "@/lib/photos";
 import { createSolo } from "@/lib/solo/engine";
 
 function Stage() {
@@ -23,6 +22,6 @@ function Stage() {
 
 /** The real solo engine running a real auction, not a recording. */
 export function HeroDemo() {
-  const [initial] = useState(() => { const state = createSolo({ teamId: "CSK", name: "Demo", mode: "mega_auction", opponents: 9, purse: 120, timer: 5 }); return { ...state, queue: state.queue.filter((lot) => hasPhoto(lot.playerId)) }; });
+  const [initial] = useState(() => createSolo({ teamId: "CSK", name: "Demo", mode: "mega_auction", opponents: 9, purse: 120, timer: 5 }));
   return <SoloProvider demo initial={initial} onRestart={() => {}}><Stage /></SoloProvider>;
 }

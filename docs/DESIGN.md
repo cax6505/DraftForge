@@ -2,7 +2,7 @@
 
 ## Direction
 
-**Match night under lights.** The player is the show. A dark arena, one real person standing in it, huge condensed type, and a wash of colour from whichever franchise holds the bid. It should feel like the television broadcast of an auction, not an admin dashboard. Avoid floating white cards around the stage, equal-weight panels, glassmorphism, gradient text, emoji icons, official franchise marks and motion without a purpose.
+**Match night under lights.** The bid is the show. A dark arena, the leading franchise's logo filling it, the player's name in huge condensed type, and a wash of the leader's colour. It should feel like the television broadcast of an auction, not an admin dashboard. Avoid floating white cards around the stage, equal-weight panels, glassmorphism, gradient text, emoji icons and motion without a purpose.
 
 ## Design principles
 
@@ -11,7 +11,7 @@
 - Build shared primitives before page-specific patterns. Keep controls keyboard accessible and give every interactive state visible feedback.
 - Dark is the default. `[data-theme="light"]` replaces the semantic variables for people who prefer it; the arena, posters and lower third stay dark in both.
 - **Never reveal who is next.** No queue, no "next up", no name, price or limit that belongs to a player who is not on stage yet. Between lots the room shows the last result. The order inside a set is drawn at random.
-- Use color and team monograms for franchise identity; do not use official logos or trademarked marks.
+- Use each franchise's colour and logo together. Always name the franchise in text too, for people who do not know the logos.
 
 ## Color tokens
 
@@ -36,13 +36,15 @@ Franchise colour is set by putting `data-team="CSK"` on an element. It and every
 ## The arena
 
 - `.arena` is the lit stage: two spotlights from above and a glow in `--team` that fades from one franchise to the next as the lead changes. `.poster` is its still version for cards and tiles.
-- `PlayerCutout` stands in it, faded at the feet with `.cutout`. Never put a cut-out on a plain light surface, and never let text cover a face.
 - **The lower third** (`BidSlab`) docks under the stage: slanted franchise block, price, countdown and a gold bar that drains with the clock. The countdown block turns red for the last three seconds.
 - Slanted edges (`.lean`) are for broadcast graphics only: the lower third, set labels and card tags.
 
-## Player photos
+## Logos and images
 
-Photos are free-licence files from Wikimedia Commons, cut out by `npm run data:photos`. Every one needs its credit on `/credits`. When there is no photo, `PlayerCutout` draws the back of a franchise shirt with the player's name. Do not add photos from elsewhere without a licence.
+- Franchise logos carry the identity. `TeamCrest` is the vector for anything large; `TeamLogo` is the small version for lists and tiles. Pass `onTeam` when a logo sits on its own colour, so Rajasthan's pink one turns white.
+- In the room the stage shows the logo of whoever leads. Before the first bid it shows the player's role.
+- Do not use player photos. Squads and the best XI use `Shirt` or initials.
+- The landing photo is `public/hero`, 3840px wide so it stays sharp on high-density screens. Its credit is in the footer.
 
 ## Shape, spacing, elevation
 
@@ -82,7 +84,7 @@ Layouts must remain usable at 390px. On phones the franchise strip, stage, lower
 
 ## Shared primitives
 
-Reuse these before adding anything new, all under `components/ui/`: Button (and `buttonVariants` for links), Field and Input, SegmentedControl, Dialog (modal, or a drawer that becomes a bottom sheet on phones), ConfirmDialog, `toast()`, Card, Stat, Chip, PriceTag, Meter, EmptyState, Skeleton, ArenaHeader, Kbd, TeamLogo, TeamPicker, PlayerCutout, PlayerFace and RoleIcon. Use Tailwind with semantic token names (`bg-surface`, `text-soft`, `border-line`). Avoid raw palette classes such as `slate-800`, hard-coded colours, and `alert()` or `confirm()`.
+Reuse these before adding anything new, all under `components/ui/`: Button (and `buttonVariants` for links), Field and Input, SegmentedControl, Dialog (modal, or a drawer that becomes a bottom sheet on phones), ConfirmDialog, `toast()`, Card, Stat, Chip, PriceTag, Meter, EmptyState, Skeleton, ArenaHeader, Kbd, TeamLogo, TeamPicker, TeamCrest, PlayerAvatar, Shirt and RoleIcon. Use Tailwind with semantic token names (`bg-surface`, `text-soft`, `border-line`). Avoid raw palette classes such as `slate-800`, hard-coded colours, and `alert()` or `confirm()`.
 
 ## Shell
 

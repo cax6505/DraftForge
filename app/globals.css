@@ -159,7 +159,6 @@
     linear-gradient(180deg, color-mix(in oklab, var(--glow) 16%, var(--arena)), var(--arena) 82%);
 }
 .arena-dots { background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.4px); background-size: 11px 11px; mask-image: linear-gradient(180deg, #000, transparent 46%); opacity: 0.16; }
-.cutout { mask-image: linear-gradient(180deg, #000 72%, transparent 99%); filter: drop-shadow(0 0 34px color-mix(in oklab, var(--team) 55%, transparent)) contrast(1.05); }
 /* A smaller, still version of the arena for cards and tiles. */
 .poster { color: #fff; background: radial-gradient(90% 60% at 50% 38%, color-mix(in oklab, var(--team) 92%, white 8%), transparent 78%), linear-gradient(180deg, color-mix(in oklab, var(--team) 62%, var(--arena)), var(--arena) 96%); }
 .poster-shade { background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--arena) 94%, transparent) 72%); }

@@ -1,4 +1,5 @@
 import type { ModeId } from "@/lib/auction-engine";
+import { getTeam } from "@/lib/design-tokens";
 import data from "@/lib/data/players.json";
 
 export type Role = "BAT" | "WK" | "AR" | "BOWL";
@@ -58,6 +59,9 @@ export function playerAge(player: Player, on = new Date()): number | null {
   const hadBirthday = on.getUTCMonth() > born.getUTCMonth() || (on.getUTCMonth() === born.getUTCMonth() && on.getUTCDate() >= born.getUTCDate());
   return on.getUTCFullYear() - born.getUTCFullYear() - (hadBirthday ? 0 : 1);
 }
+
+/** The franchise a player is best known by here: current, last, or most recent in their auction history. */
+export const homeTeam = (player: Player) => player.team ?? player.prevTeam ?? player.history.find((entry) => getTeam(entry.team))?.team ?? null;
 
 export interface Lot { playerId: string; set: string }
 

@@ -1,9 +1,8 @@
 "use client";
 
-import { PlayerCutout } from "@/components/ui/PlayerPhoto";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { MODES, PURSE_OPTIONS, TIMER_OPTIONS, type ModeId } from "@/lib/auction-engine";
-import { MODE_POSTER } from "@/lib/photos";
+import { MODE_TINT } from "@/lib/design-tokens";
 import { modePool } from "@/lib/players";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +14,10 @@ export function ModePicker({ value, onChange }: { value: ModeId; onChange: (mode
         {Object.values(MODES).map((mode) => (
           <label key={mode.id} className="relative">
             <input type="radio" name="mode" className="peer sr-only" checked={value === mode.id} onChange={() => onChange(mode.id)} />
-            <span data-team={MODE_POSTER[mode.id].team} className={cn("poster relative isolate flex h-full min-h-48 cursor-pointer flex-col overflow-hidden rounded-md p-4 outline-gold transition-[filter] duration-200 peer-checked:outline-3 peer-checked:outline-offset-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2", value !== mode.id && "brightness-65 saturate-75 hover:brightness-100 hover:saturate-100")}>
-              {MODE_POSTER[mode.id].player && <PlayerCutout player={MODE_POSTER[mode.id].player!} className="absolute -right-8 bottom-0 -z-10 h-[94%] w-auto max-w-none opacity-70" />}
-              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-arena/85 via-arena/55 to-transparent" />
+            <span data-team={MODE_TINT[mode.id]} className={cn("poster relative isolate flex h-full min-h-48 cursor-pointer flex-col overflow-hidden rounded-md p-4 outline-gold transition-[filter] duration-200 peer-checked:outline-3 peer-checked:outline-offset-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2", value !== mode.id && "brightness-65 saturate-75 hover:brightness-100 hover:saturate-100")}>
               <span className="font-display text-3xl leading-none font-extrabold uppercase">{mode.label}</span>
-              <span className="mt-2 max-w-[62%] text-[13px] leading-snug text-white/85">{mode.description}</span>
-              <span className="mt-auto max-w-[62%] pt-3 text-[13px] font-semibold">{modePool(mode.id).length} players, squads of {mode.squadMin} to {mode.squadMax}</span>
+              <span className="mt-2 text-[13px] leading-snug text-white/85">{mode.description}</span>
+              <span className="mt-auto flex items-end justify-between gap-3 pt-4 text-[13px] font-semibold"><span><span className="figure block text-6xl">{modePool(mode.id).length}</span>players</span><span>Squads of {mode.squadMin} to {mode.squadMax}</span></span>
             </span>
           </label>
         ))}

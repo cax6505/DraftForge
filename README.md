@@ -64,7 +64,6 @@ In a live room, browsers can only read tables. Every change goes through a datab
 | `npm run lint`, `npm run typecheck`, `npm test` | Checks. The tests include full simulated auctions |
 | `npm run test:db` | Tests a real database. Set `TEST_SUPABASE_URL` and `TEST_SUPABASE_ANON_KEY`, and use a scratch project because it creates rooms |
 | `npm run data:build` | Rebuilds `players.json` from its sources (Python 3, no packages) |
-| `npm run data:photos` | Rebuilds the player cut-outs and their credits (macOS 14, Xcode tools and `cwebp`) |
 | `npm run data:seed` | Rewrites `supabase/seed.sql`. Run it after changing players or rules |
 | `npm run db:update` | Applies the schema and seed to your Supabase database |
 
@@ -74,7 +73,7 @@ Squads, prices and personal details are adapted from [Wikipedia](https://en.wiki
 
 The build stops if the squads don't match the official total for every franchise. Two things to know: base prices marked "estimated" have no official source, and match counts leave out games abandoned before a ball was bowled.
 
-Player photos come from Wikimedia Commons under free licences, are cut out from their backgrounds, and are credited one by one at `/credits`. 199 of the 471 players have one. The rest appear as a team shirt with their name, because no freely licensed photo of them was found.
+The landing page photo is by Ramesh NG ([source](https://commons.wikimedia.org/wiki/File:IPL_2014_RR_vs_RCB_11th_May_2014_(14179698641).jpg), CC BY-SA 2.0, cropped). Team names and logos belong to their franchises.
 
 DraftForge is a fan project, not affiliated with the BCCI, the IPL or any franchise.
 

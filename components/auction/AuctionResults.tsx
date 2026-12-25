@@ -7,14 +7,13 @@ import { useAuction } from "@/components/auction/AuctionContext";
 import { SquadList } from "@/components/auction/MySquadDrawer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ArenaHeader } from "@/components/ui/ArenaHeader";
-import { PlayerCutout, PlayerFace } from "@/components/ui/PlayerPhoto";
+import { Shirt } from "@/components/ui/Shirt";
 import { Card, EmptyState, PriceTag, Stat } from "@/components/ui/primitives";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { toast } from "@/components/ui/toast";
 import { getTeam } from "@/lib/design-tokens";
 import { formatPrice } from "@/lib/format-price";
-import { faceOf, hasPhoto } from "@/lib/photos";
 import { getPlayer, ROLE_LABEL } from "@/lib/players";
 import { rankTeams, type TeamReport } from "@/lib/results";
 import { cn } from "@/lib/utils";
@@ -26,8 +25,8 @@ function BestXI({ report }: { report: TeamReport }) {
     <ol className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-2.5 xl:grid-cols-6">
       {report.xi.map((player) => (
         <li key={player.id} data-team={report.teamId} className="poster relative aspect-[3/4] overflow-hidden rounded-md">
-          <PlayerCutout player={player} className="absolute inset-x-0 bottom-[14%] h-[82%] w-full object-cover object-top" />
-          <span className="poster-shade absolute inset-x-0 bottom-0 h-3/5" />
+          <Shirt name={player.name} className="absolute inset-x-0 top-[3%] mx-auto w-[92%]" />
+          <span className="poster-shade absolute inset-x-0 bottom-0 h-1/2" />
           <span className="absolute inset-x-0 bottom-0 p-2"><span className="flex items-center gap-1 text-xs text-white/80"><RoleIcon role={player.role} labelled className="size-3.5" />{player.overseas && "Overseas"}</span><span className="mt-0.5 line-clamp-2 font-display text-lg leading-[1.05] font-bold">{player.name}</span></span>
         </li>
       ))}
@@ -50,9 +49,6 @@ export function AuctionResults() {
   // Compares what was paid here with the player's most recent real price.
   const steals = sales.flatMap((sale) => { const player = getPlayer(sale.playerId); return player?.price && !player.legend ? [{ ...sale, player, saved: player.price - sale.price, real: player.price }] : []; }).filter((sale) => sale.saved > 0).sort((a, b) => b.saved - a.saved).slice(0, 5);
 
-  // The best of the squad on show, strongest in the middle.
-  const stars = [...(ranked[Math.max(0, place - 1)]?.xi ?? [])].filter((player) => hasPhoto(player.id)).sort((a, b) => b.rating - a.rating), cast = stars.length ? [stars[1], stars[0], stars[2]].filter(Boolean) : [faceOf(me ?? winner.teamId)];
-
   const share = async () => {
     const text = [`DraftForge ${mode.label.toLowerCase()} results`, ...ranked.slice(0, 5).map((report, index) => `${index + 1}. ${report.teamId} (${manager(report.teamId)}) ${report.score}/100, grade ${report.grade}`), `Record buy: ${getPlayer(top[0].playerId)?.name}, ${formatPrice(top[0].price)} to ${top[0].teamId}`, code ? `${window.location.origin}/rooms/${code}` : ""].filter(Boolean).join("\n");
     try { if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Results copied.", "success"); } }
@@ -68,14 +64,14 @@ export function AuctionResults() {
 
   return (
     <main>
-      <ArenaHeader team={me ?? winner.teamId} players={cast} title={place === 1 ? "You won the auction" : place ? `You finished ${ordinal(place)}` : "Final standings"} description={`${sales.length} players sold for ${formatPrice(sales.reduce((sum, sale) => sum + sale.price, 0))}. Scores rate each squad's strongest legal XI, with penalties for gaps.`} action={<div className="flex flex-wrap gap-2"><Button variant="stage" onClick={share}><Share2 />Share</Button><Button variant="stage" onClick={download}><Download />CSV</Button>{again}</div>} />
+      <ArenaHeader team={me ?? winner.teamId} title={place === 1 ? "You won the auction" : place ? `You finished ${ordinal(place)}` : "Final standings"} description={`${sales.length} players sold for ${formatPrice(sales.reduce((sum, sale) => sum + sale.price, 0))}. Scores rate each squad's strongest legal XI, with penalties for gaps.`} action={<div className="flex flex-wrap gap-2"><Button variant="stage" onClick={share}><Share2 />Share</Button><Button variant="stage" onClick={download}><Download />CSV</Button>{again}</div>} />
       <div className="page grid items-start gap-5 pt-6 pb-10 lg:grid-cols-[minmax(320px,2fr)_minmax(0,3fr)]">
         <ol className="space-y-2" aria-label="Standings">
           {ranked.map((report, index) => (
             <li key={report.teamId}>
               <button type="button" data-team={report.teamId} aria-pressed={selected.teamId === report.teamId} onClick={() => setOpen(report.teamId)} className={cn("flex w-full items-center gap-4 rounded-md border-2 p-3 text-left transition-colors", index === 0 ? "bg-team py-5 text-team-on" : "bg-surface", selected.teamId === report.teamId ? "border-gold" : index === 0 ? "border-team" : "border-line hover:border-line-strong")}>
                 <span className={cn("figure w-7 text-center", index === 0 ? "text-5xl" : "text-2xl text-faint")}>{index + 1}</span>
-                {index > 0 && <TeamLogo teamId={report.teamId} />}
+                <TeamLogo teamId={report.teamId} onTeam={index === 0} size={index === 0 ? "lg" : "md"} />
                 <span className="min-w-0 flex-1"><span className={cn("block truncate font-display leading-none font-bold", index === 0 ? "text-3xl" : "text-xl")}>{getTeam(report.teamId)?.name}</span><span className={cn("mt-1 block truncate text-[13px]", index > 0 && "text-faint")}>{report.teamId === me ? "You" : manager(report.teamId)}, {report.squad.length} players{!report.complete && ", incomplete"}</span></span>
                 <span className="text-right"><span className={cn("figure block", index === 0 ? "text-5xl" : "text-3xl")}>{report.score}</span><span className="text-[13px] font-semibold">Grade {report.grade}</span></span>
               </button>
@@ -91,8 +87,8 @@ export function AuctionResults() {
             <h3 className="headline mt-7 mb-3 text-2xl">Full squad</h3><SquadList report={selected} xi={selected.xi} />
           </Card>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Card className="p-5"><h2 className="headline mb-2 text-2xl">Biggest buys</h2><ol>{top.map((sale) => <li key={sale.playerId} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0"><PlayerFace player={getPlayer(sale.playerId)!} team={sale.teamId} size="md" /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{getPlayer(sale.playerId)?.name}</span><span className="text-[13px] text-faint">{getTeam(sale.teamId)?.name}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>)}</ol></Card>
-            {steals.length > 0 && <Card className="p-5"><h2 className="headline mb-2 text-2xl">Steals against real prices</h2><ol>{steals.map((sale) => <li key={sale.playerId} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0"><PlayerFace player={sale.player} team={sale.teamId} size="md" /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{sale.player.name}</span><span className="text-[13px] text-faint">Really cost {formatPrice(sale.real)}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>)}</ol></Card>}
+            <Card className="p-5"><h2 className="headline mb-2 text-2xl">Biggest buys</h2><ol>{top.map((sale) => <li key={sale.playerId} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0"><TeamLogo teamId={sale.teamId} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{getPlayer(sale.playerId)?.name}</span><span className="text-[13px] text-faint">{getTeam(sale.teamId)?.name}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>)}</ol></Card>
+            {steals.length > 0 && <Card className="p-5"><h2 className="headline mb-2 text-2xl">Steals against real prices</h2><ol>{steals.map((sale) => <li key={sale.playerId} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0"><TeamLogo teamId={sale.teamId} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{sale.player.name}</span><span className="text-[13px] text-faint">Really cost {formatPrice(sale.real)}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>)}</ol></Card>}
           </div>
         </div>
       </div>

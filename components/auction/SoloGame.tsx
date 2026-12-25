@@ -13,7 +13,6 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { getTeam } from "@/lib/design-tokens";
 import { DEFAULT_PURSE, DEFAULT_TIMER, getMode, type ModeId } from "@/lib/auction-engine";
-import { faceOf, MODE_POSTER } from "@/lib/photos";
 import { getPlayer } from "@/lib/players";
 import { NAME_KEY, SOLO_KEY, useStored, writeStored } from "@/lib/session";
 import { createSolo, type SoloState } from "@/lib/solo/engine";
@@ -42,7 +41,7 @@ function Setup({ onPlay, startMode }: { onPlay: (state: SoloState) => void; star
 
   return (
     <main>
-      <ArenaHeader title={getTeam(team)?.name ?? "Solo auction"} team={team ?? MODE_POSTER[mode].team} players={[faceOf(team) ?? MODE_POSTER[mode].player]} description="You against AI franchises, each with its own purse, plan and temperament. Your auction is saved in this browser as you play." />
+      <ArenaHeader title={getTeam(team)?.name ?? "Solo auction"} team={team} description="You against AI franchises, each with its own purse, plan and temperament. Your auction is saved in this browser as you play." />
       <div className="page max-w-5xl pt-6 pb-10">
       {save && mine && (
         <Card data-team={mine.id} className="mb-5 flex flex-wrap items-center gap-4 bg-team-soft p-4">
