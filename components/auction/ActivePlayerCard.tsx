@@ -4,7 +4,8 @@ import { Star } from "lucide-react";
 import { useAuction, useCountdown } from "@/components/auction/AuctionContext";
 import { PlayerFacts, roleStats } from "@/components/auction/PlayerFacts";
 import { PriceTag } from "@/components/ui/primitives";
-import { TeamLogo } from "@/components/ui/TeamLogo";
+import { RoleIcon } from "@/components/ui/RoleIcon";
+import { TeamCrest, TeamLogo } from "@/components/ui/TeamLogo";
 import { getTeam } from "@/lib/design-tokens";
 import { getPlayer, setLabel, type Player } from "@/lib/players";
 import { saveShortlist, useShortlist } from "@/lib/shortlist";
@@ -19,45 +20,47 @@ export function ShortlistButton({ player, className }: { player: Player; classNa
   );
 }
 
-function PlayerName({ name }: { name: string }) {
-  const parts = name.split(" "), surname = parts.length > 1 ? parts.slice(1).join(" ") : name;
-  return (
-    <h1 className="font-display uppercase">
-      {parts.length > 1 && <span className="block text-2xl leading-none font-semibold text-on-stage-soft sm:text-3xl">{parts[0]}</span>}
-      <span className={cn("block leading-[0.88] font-extrabold break-words", surname.length > 13 ? "text-5xl sm:text-6xl xl:text-7xl short:text-5xl compact:text-4xl" : "text-6xl sm:text-7xl xl:text-8xl short:text-6xl compact:text-5xl")}>{surname}</span>
-    </h1>
-  );
+/** What the room is looking at: the open lot, or the previous one while the result is being shown. */
+export function useSpotlight() {
+  const { lot, last, startsAt, endsAt } = useAuction(), countdown = useCountdown(startsAt, endsAt);
+  const result = countdown.phase === "intermission" ? last : null;
+  return { ...countdown, lot, result, player: result ? getPlayer(result.playerId) : lot?.player ?? null };
 }
 
-function SoldMoment({ playerId, teamId, price }: { playerId: string; teamId: string | null; price: number }) {
-  const player = getPlayer(playerId);
+/** The arena. The logo and colour of whoever leads fill the stage, and change the moment the lead does. */
+export function ActivePlayerCard({ className }: { className?: string }) {
+  const { leader } = useAuction(), { lot, player, result } = useSpotlight();
+  if (!lot || !player) return null;
+  const parts = player.name.split(" "), surname = parts.length > 1 ? parts.slice(1).join(" ") : player.name;
+  const stats = roleStats(player), previous = player.history.find((entry) => getTeam(entry.team) && entry.price > 0), team = result ? result.teamId : leader, long = surname.length > 12;
   return (
-    <section data-team={teamId ?? undefined} aria-live="assertive" className={cn("flex min-h-[290px] flex-col items-center justify-center rounded-lg p-6 text-center sm:min-h-[340px] short:min-h-[230px] compact:min-h-[230px]", teamId ? "bg-team text-team-on" : "bg-sunken text-ink")}>
-      <p className="animate-stamp rounded-sm border-4 border-current px-4 pt-1 font-display text-6xl leading-none font-extrabold uppercase sm:text-7xl">{teamId ? "Sold" : "Unsold"}</p>
-      <h1 className="headline mt-6 text-4xl">{player?.name}</h1>
-      <p className="mt-2 text-lg">{teamId ? <>{getTeam(teamId)?.name} for <PriceTag amountCr={price} className="text-2xl" /></> : "No bids this time"}</p>
-    </section>
-  );
-}
+    <section data-team={team ?? undefined} aria-label="Player under the hammer" className={cn("arena relative isolate overflow-hidden", className)}>
+      <div aria-hidden="true" className="arena-dots absolute inset-0 -z-10" />
+      <div key={`mark-${team ?? player.id}`} aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 flex w-[72%] animate-enter items-center justify-center p-[7%] max-sm:pb-[38%] sm:w-[46%] sm:p-8 short:p-6">
+        {team ? <TeamCrest teamId={team} className="size-full max-h-[440px] drop-shadow-[0_18px_40px_rgba(0,0,0,.45)]" /> : <RoleIcon role={player.role} className="size-full max-h-[340px] text-white/14 [stroke-width:.7]" />}
+      </div>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[color-mix(in_oklab,var(--arena)_82%,transparent)] via-[color-mix(in_oklab,var(--arena)_30%,transparent)] to-transparent" />
 
-/** The player under the hammer, or the result of the previous lot while the next one is being brought up. */
-export function ActivePlayerCard() {
-  const { lot, last, startsAt, endsAt } = useAuction();
-  const { phase } = useCountdown(startsAt, endsAt);
-  if (phase === "intermission" && last) return <SoldMoment {...last} />;
-  if (!lot) return null;
-  const { player } = lot, stats = roleStats(player), previous = player.history[0];
-  return (
-    <section key={player.id} className="flex min-h-[270px] animate-rise flex-col rounded-lg bg-stage p-5 text-on-stage sm:min-h-[340px] sm:p-7 short:min-h-0 short:p-4 compact:min-h-0 compact:p-4">
-      <div className="flex items-start justify-between gap-4">
-        <p className="pt-1 text-sm font-semibold text-on-stage-soft"><span className="text-on-stage">{lot.round === 2 ? "Accelerated round" : setLabel(lot.set)}</span><span className="mx-2 opacity-50">/</span>Lot {lot.number} of {lot.total}</p>
-        <ShortlistButton player={player} className="-mt-2 -mr-2 text-on-stage-soft hover:bg-white/10 hover:text-white" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-arena/85 to-transparent sm:hidden" />
+
+      <div className="flex h-full flex-col p-4 sm:p-7 short:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="flex items-center gap-2.5 text-[13px] font-semibold text-white/80 sm:text-sm"><span className="lean bg-white py-1 pr-5 pl-2.5 font-display text-base leading-none font-extrabold text-[#0a0f1c] uppercase [--lean:9px]">{result ? "Result" : lot.round === 2 ? "Second chance" : setLabel(lot.set).replace(/ \d+$/, "")}</span>Lot {result ? lot.number - 1 : lot.number}<span className="-ml-1.5 text-white/60">/ {lot.total}</span></p>
+          <ShortlistButton key={player.id} player={player} className="-mt-2 -mr-2 text-white/70 hover:bg-white/15 hover:text-white" />
+        </div>
+        <div className="mt-auto max-w-[92%] sm:max-w-[60%]">
+          <h1 key={player.id} className="animate-rise font-display uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.55)]">
+            {parts.length > 1 && <span className="block text-2xl leading-none font-semibold text-white/85 sm:text-4xl short:text-2xl">{parts[0]}</span>}
+            <span className={cn("block leading-[0.84] font-extrabold tracking-[-0.015em]", long ? "text-5xl sm:text-7xl xl:text-8xl short:text-6xl" : "text-6xl sm:text-8xl xl:text-[8.5rem] short:text-7xl", "compact:text-5xl")}>{surname}</span>
+          </h1>
+          <PlayerFacts player={player} className="mt-3 text-white/85 sm:mt-5 short:mt-3" />
+          <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3 sm:mt-6 sm:gap-x-9 short:mt-3 compact:hidden">
+            {stats.length ? <dl className="contents">{stats.map((stat, index) => <div key={stat.label} className={cn(index > 3 && "hidden xl:block short:hidden")}><dd className="figure text-2xl sm:text-4xl short:text-2xl">{stat.value}</dd><dt className="mt-1 text-xs text-white/70 sm:text-[13px]">{stat.label}</dt></div>)}</dl> : <p className="text-white/80">Yet to play in the IPL</p>}
+          </div>
+          {previous && <p className="mt-4 hidden items-center gap-2 text-sm text-white/80 sm:flex short:hidden">Last sold {previous.year}<TeamLogo teamId={previous.team} size="sm" /><PriceTag amountCr={previous.price} className="text-xl text-white" /></p>}
+        </div>
       </div>
-      <div className="my-auto py-3 sm:py-4 short:py-1 compact:py-1"><PlayerName name={player.name} /><PlayerFacts player={player} className="mt-4 text-on-stage-soft short:mt-2 compact:mt-2" /></div>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-white/15 pt-4 short:pt-3 compact:pt-3">
-        {stats.length ? <dl className="flex flex-wrap gap-x-5 gap-y-3 sm:gap-x-7">{stats.map((stat, index) => <div key={stat.label} className={cn(index > 3 && "hidden sm:block lg:hidden xl:block short:hidden")}><dt className="text-[13px] text-on-stage-soft">{stat.label}</dt><dd className="figure mt-1 text-2xl">{stat.value}</dd></div>)}</dl> : <p className="text-sm text-on-stage-soft">Yet to play in the IPL</p>}
-        {previous && <p className="flex items-center gap-2 text-sm text-on-stage-soft compact:hidden">{previous.year}<TeamLogo teamId={previous.team} size="sm" /><PriceTag amountCr={previous.price} className="text-xl text-on-stage" /></p>}
-      </div>
+      {result && <p key={`stamp-${result.playerId}`} aria-live="assertive" className={cn("absolute top-[30%] right-[5%] sm:top-[42%] animate-stamp rounded-sm border-[6px] px-5 pt-1.5 font-display text-7xl leading-none font-extrabold uppercase shadow-floating sm:right-[14%] sm:text-9xl short:text-8xl", result.teamId ? "border-white bg-team text-team-on" : "border-white/70 bg-arena/80 text-white/90")}>{result.teamId ? "Sold" : "Unsold"}</p>}
     </section>
   );
 }

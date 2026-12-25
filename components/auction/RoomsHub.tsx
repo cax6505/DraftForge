@@ -8,7 +8,8 @@ import { ModePicker, PursePicker, TimerPicker } from "@/components/auction/Setup
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TeamPicker } from "@/components/ui/FranchiseCard";
 import { Field, Input } from "@/components/ui/input";
-import { Card, Chip, PageHeader, Skeleton } from "@/components/ui/primitives";
+import { ArenaHeader } from "@/components/ui/ArenaHeader";
+import { Card, Chip, Skeleton } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { DEFAULT_MODE, DEFAULT_PURSE, DEFAULT_TIMER, getMode, type ModeId } from "@/lib/auction-engine";
@@ -90,9 +91,9 @@ function OpenRooms() {
 
 export function RoomsHub() {
   return (
-    <main className="page pb-10">
-      <PageHeader title="Play with friends" description="Up to ten managers bid live in one room. Share the code, pick a franchise each and start when everyone is in." />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]"><HostForm /><div className="space-y-5 max-lg:order-first"><Card className="p-5"><h2 className="headline mb-4 text-3xl">Have a code?</h2><JoinByCode /></Card><OpenRooms /></div></div>
+    <main>
+      <ArenaHeader title="Play with friends" description="Up to ten managers bid live in one room. Share the code, pick a franchise each and start when everyone is in." />
+      <div className="page grid pt-6 pb-10 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]"><HostForm /><div className="space-y-5 max-lg:order-first"><Card className="p-5"><h2 className="headline mb-4 text-3xl">Have a code?</h2><JoinByCode /></Card><OpenRooms /></div></div>
     </main>
   );
 }

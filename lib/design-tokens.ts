@@ -12,6 +12,9 @@ export const IPL_TEAMS = [
   { id: "LSG", name: "Lucknow Super Giants", short: "LSG", color: "#06B6D4", secondaryColor: "#E11D48", textOnColor: "#ffffff" },
 ] as const;
 
+/** Poster colour for each auction type, borrowed from the franchise palette. */
+export const MODE_TINT = { mega_auction: "DC", quick_draft: "RCB", legends: "KKR" } as const;
+
 export type TeamId = typeof IPL_TEAMS[number]["id"];
 
 export function getTeam(teamId?: string | null) {

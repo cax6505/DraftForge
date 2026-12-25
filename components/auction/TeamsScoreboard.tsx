@@ -1,26 +1,28 @@
 "use client";
 
-import { useAuction, type AuctionTeam } from "@/components/auction/AuctionContext";
-import { Meter, PriceTag } from "@/components/ui/primitives";
+import { useAuction } from "@/components/auction/AuctionContext";
+import { PriceTag } from "@/components/ui/primitives";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { cn } from "@/lib/utils";
 
-function Row({ team, onOpen }: { team: AuctionTeam; onOpen: () => void }) {
-  const { me, leader, mode, startingPurse } = useAuction(), leading = leader === team.id;
-  return (
-    <button type="button" data-team={team.id} onClick={onOpen} aria-label={`${team.id}, ${team.manager}: open squad`} className={cn("w-40 shrink-0 rounded-md border p-2.5 text-left transition-colors lg:flex lg:min-h-[62px] short:min-h-[50px] lg:w-full lg:flex-1 lg:flex-col lg:justify-center lg:px-3 lg:py-1 lg:max-h-24", leading ? "border-team bg-team-soft" : "border-line bg-surface hover:bg-sunken")}>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-[3px] bg-team" /><span className="font-display text-xl leading-none font-extrabold">{team.id}</span>{team.id === me && <span className="rounded-[5px] bg-gold px-1.5 text-[11px] leading-4 font-bold text-on-gold">You</span>}</span>
-        <PriceTag amountCr={team.purse} className="text-lg" />
-      </span>
-      <Meter value={team.purse} max={startingPurse} label={`${team.id} purse left`} className="my-1.5 shrink-0 short:hidden" />
-      <span className="flex justify-between gap-2 text-[13px] text-faint"><span className={cn("truncate", !team.online && "line-through decoration-1")}>{team.isBot ? "AI" : team.manager}</span><span className="tabular-nums">{team.squadCount}/{mode.squadMax}</span></span>
-    </button>
-  );
-}
-
-/** Every franchise with its purse and squad. A strip on phones, a rail on wide screens. */
+/** Every franchise with its purse and squad, across the top of the room. The leader lights up in full colour. */
 export function TeamsScoreboard({ onOpen }: { onOpen: (teamId: string) => void }) {
-  const { teams, me } = useAuction();
+  const { teams, me, leader, mode } = useAuction();
   const ordered = [...teams].sort((a, b) => Number(b.id === me) - Number(a.id === me));
-  return <nav aria-label="Franchises" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1.5 lg:overflow-y-auto lg:px-0">{ordered.map((team) => <Row key={team.id} team={team} onOpen={() => onOpen(team.id)} />)}</nav>;
+  return (
+    <nav aria-label="Franchises" className="flex gap-px overflow-x-auto bg-arena [scrollbar-width:none]">
+      {ordered.map((team) => {
+        const leading = leader === team.id;
+        return (
+          <button key={team.id} type="button" data-team={team.id} onClick={() => onOpen(team.id)} aria-label={`${team.id}, ${team.isBot ? "AI" : team.manager}${team.id === me ? ", your franchise" : ""}: ${team.squadCount} players. Open squad`} className={cn("relative flex min-w-[132px] flex-1 items-center gap-2 px-2 py-2 text-left text-white transition-colors duration-300 focus-visible:-outline-offset-2 lg:min-w-0 lg:py-2.5", leading ? "bg-team text-team-on" : "bg-[color-mix(in_oklab,var(--team)_26%,var(--arena))] hover:bg-[color-mix(in_oklab,var(--team)_44%,var(--arena))]")}>
+            <TeamLogo teamId={team.id} size="sm" onTeam className="xl:size-10" />
+            <span className="min-w-0 flex-1">
+            <span className="flex items-baseline justify-between gap-1"><span className={cn("font-display text-xl leading-none font-extrabold", !team.online && "line-through decoration-1")}>{team.id}</span><span className="text-xs tabular-nums opacity-85">{team.squadCount}/{mode.squadMax}</span></span>
+            <span className="mt-1 flex items-center justify-between gap-1.5"><PriceTag amountCr={team.purse} className="text-base" />{team.id === me && <span className="rounded-[4px] bg-gold px-1 text-[11px] leading-4 font-bold text-on-gold">You</span>}</span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
 }

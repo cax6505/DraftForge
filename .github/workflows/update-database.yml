@@ -1,0 +1,44 @@
+name: Update database
+
+# Applies supabase/schema.sql and seed.sql after a change to them reaches main.
+# Needs the SUPABASE_DB_URL repository secret; without it the job does nothing.
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-database
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - if: env.SUPABASE_DB_URL == ''
+        run: echo "::notice::SUPABASE_DB_URL is not set, so the database was not updated."
+      - if: env.SUPABASE_DB_URL != ''
+        uses: actions/checkout@v4
+      - if: env.SUPABASE_DB_URL != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Dependency install scripts do not get to see the database password.
+      - if: env.SUPABASE_DB_URL != ''
+        run: npm ci --ignore-scripts
+        env:
+          SUPABASE_DB_URL: ""
+      - if: env.SUPABASE_DB_URL != ''
+        run: npm test
+        env:
+          SUPABASE_DB_URL: ""
+      - if: env.SUPABASE_DB_URL != ''
+        run: npm run db:update

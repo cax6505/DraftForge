@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ModeRules } from "@/lib/auction-engine";
-import type { Lot, Player } from "@/lib/players";
+import type { Player } from "@/lib/players";
 import type { Sale } from "@/lib/results";
 
 export interface AuctionTeam { id: string; manager: string; isHost: boolean; isBot: boolean; online: boolean; purse: number; squadCount: number; overseasCount: number }
@@ -33,7 +33,6 @@ export interface AuctionView {
   sales: Sale[];
   /** Result of the previous lot; `teamId` is null when unsold. */
   last: { playerId: string; teamId: string | null; price: number } | null;
-  upcoming: Lot[];
   passed: boolean;
   pending: boolean;
   speed: 1 | 2;

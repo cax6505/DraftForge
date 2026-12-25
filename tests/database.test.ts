@@ -62,17 +62,18 @@ test("database", { skip: !url && "TEST_SUPABASE_URL not set", concurrency: true 
     t.test("a full lot: races, limits, hammer, next lot, pause and end", async () => {
       const host = await create(), rival = await join(host.code, "MI", "Rival"), id = host.roomId;
       const bid = (token: string, player: string, amount: number) => rpc("place_bid", { p_room_id: id, p_token: token, p_player_id: player, p_amount: amount });
-      const first = buildLots("mega_auction")[0].playerId, second = buildLots("mega_auction")[1].playerId, base = getPlayer(first)!.base;
-      assert.equal((await rpc("start_auction", { p_room_id: id, p_token: rival.token })).reason, "not_host");
+            assert.equal((await rpc("start_auction", { p_room_id: id, p_token: rival.token })).reason, "not_host");
       assert.equal((await rpc("start_auction", { p_room_id: id, p_token: host.token })).ok, true);
-      assert.equal((await state(host.code)).room.current_player_id, first);
+      const marquee = buildLots("mega_auction").filter((lot) => lot.set === "M1").map((lot) => lot.playerId);
+      const first: string = (await state(host.code)).room.current_player_id, base = getPlayer(first)!.base, unsoldYet = marquee.filter((player) => player !== first);
+      assert.ok(marquee.includes(first), "the first set opens the auction");
       assert.equal((await bid(host.token, first, base)).reason, "not_open_yet");
       assert.equal((await join(host.code, "RR", "Late")).reason, "already_started");
       await sleep(3100);
       assert.equal((await rpc("advance_auction", { p_room_id: id, p_player_id: first })).reason, "timer_running", "nobody can end a lot early");
       assert.equal((await bid("not-a-token", first, base)).reason, "not_your_team");
       assert.equal((await bid(host.token, first, base - 0.05)).reason, "too_low");
-      assert.equal((await bid(host.token, second, base)).reason, "lot_changed");
+      assert.equal((await bid(host.token, unsoldYet[0], base)).reason, "lot_changed");
       const race = await Promise.all([bid(host.token, first, base), bid(rival.token, first, base), bid(host.token, first, base), bid(rival.token, first, base)]);
       assert.equal(race.filter((r) => r.ok).length, 1, "same amount at the same moment: one winner");
       const leader = (await state(host.code)).room.current_highest_bidder_id, other = leader === "CSK" ? rival : host, lead = leader === "CSK" ? host : rival;
@@ -88,7 +89,8 @@ test("database", { skip: !url && "TEST_SUPABASE_URL not set", concurrency: true 
       const buyer = now.franchises.find((f: { team_id: string }) => f.team_id === other.team);
       assert.equal(buyer.purse_remaining_cr, 110); assert.equal(buyer.squad_count, 1);
       assert.deepEqual(now.sales, [{ player_id: first, team_id: other.team, price: 10, round: 1 }]);
-      assert.equal(now.room.current_player_id, second); assert.equal(now.room.current_bid_cr, 0); assert.deepEqual(now.bids, []);
+      const second: string = now.room.current_player_id;
+      assert.ok(unsoldYet.includes(second), "the next player comes from the same set"); assert.equal(now.room.current_bid_cr, 0); assert.deepEqual(now.bids, []);
       assert.equal((await rpc("set_paused", { p_room_id: id, p_token: rival.token, p_paused: true })).reason, "not_host");
       assert.equal((await rpc("set_paused", { p_room_id: id, p_token: host.token, p_paused: true })).ok, true);
       assert.equal((await bid(other.token, second, 2)).reason, "not_live");

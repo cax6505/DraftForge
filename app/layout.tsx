@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   title: { default: "DraftForge | IPL auction simulator", template: "%s | DraftForge" },
   description: "Run a full IPL-style player auction. Bid against AI franchises on your own, or live with up to ten friends.",
 };
-export const viewport: Viewport = { themeColor: "#f3f6fa", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#070b14", viewportFit: "cover" };
 
-/** Applies a saved dark theme before first paint, so the page never flashes light. */
-const themeScript = `try{if(localStorage.getItem("draftforge:theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+/** Applies a saved light theme before first paint, so the page never flashes dark. */
+const themeScript = `try{if(localStorage.getItem("draftforge:theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
