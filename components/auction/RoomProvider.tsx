@@ -132,19 +132,21 @@ export function RoomProvider({ code, children, fallback: Fallback }: Props) {
   const view = useMemo<AuctionView | null>(() => {
     if (!snapshot) return null;
     const { room, franchises, sales, bids, now } = snapshot, mode = getMode(room.auction_mode), lots = buildLots(mode.id);
-    const player = getPlayer(room.current_player_id), done = new Map(sales.map((sale) => [sale.player_id, sale]));
-    const index = lots.findIndex((lot) => lot.playerId === player?.id), last = sales.at(-1);
-    const upcoming = lots.filter((lot) => lot.playerId !== player?.id && (room.auction_round === 1 ? !done.has(lot.playerId) : done.get(lot.playerId)?.team_id === UNSOLD && done.get(lot.playerId)?.round === 1));
-    const firstRound = room.auction_round === 1 ? lots.length : upcoming.length + sales.filter((sale) => sale.round === 2).length + 1;
+    const player = getPlayer(room.current_player_id);
+    const last = sales.at(-1), set = lots.find((lot) => lot.playerId === player?.id)?.set ?? "";
+    // The database draws players at random within a set, so progress is counted from what has been sold, not from a list.
+    const again = room.auction_round === 2, called = sales.filter((sale) => sale.round === 2).length;
+    const waiting = sales.filter((sale) => sale.team_id === UNSOLD && sale.round === 1).length;
+    const total = again ? waiting + called : lots.length, number = again ? called + 1 : sales.length + 1;
     return {
       kind: "room", status: room.status === "active" ? "live" : room.status, connection: failing ? "offline" : realtime ? "live" : "polling", code: room.room_code, mode,
       timer: room.timer_duration, startingPurse: room.starting_purse_cr, isPrivate: room.is_private, me: mySeat?.team_id ?? null, isHost,
       teams: franchises.map((entry) => ({ id: entry.team_id, manager: entry.user_name, isHost: entry.is_host, isBot: false, online: Date.parse(now) - Date.parse(entry.last_seen_at) < 45000, purse: entry.purse_remaining_cr, squadCount: entry.squad_count, overseasCount: entry.overseas_count })),
-      lot: player && { player, set: lots[index]?.set ?? "", number: room.auction_round === 1 ? index + 1 : firstRound - upcoming.length, total: firstRound, round: room.auction_round },
+      lot: player && { player, set, number, total, round: room.auction_round },
       bid: room.current_bid_cr, leader: room.current_highest_bidder_id, bids: bids.map((bid) => ({ key: bid.id, teamId: bid.team_id, amount: bid.amount })), startsAt, endsAt,
       sales: sales.filter((sale) => sale.team_id !== UNSOLD).map((sale) => ({ playerId: sale.player_id, teamId: sale.team_id, price: sale.price })),
       last: last ? { playerId: last.player_id, teamId: last.team_id === UNSOLD ? null : last.team_id, price: last.price } : null,
-      upcoming, passed: false, pending, speed: 1, chat,
+      passed: false, pending, speed: 1, chat,
     };
   }, [snapshot, failing, realtime, mySeat, isHost, startsAt, endsAt, pending, chat]);
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { Pause } from "lucide-react";
+import { Gavel, Pause } from "lucide-react";
+import { useSpotlight } from "@/components/auction/ActivePlayerCard";
 import { useAuction, useCountdown } from "@/components/auction/AuctionContext";
 import { Button } from "@/components/ui/button";
 import { Kbd, PriceTag } from "@/components/ui/primitives";
@@ -11,13 +12,13 @@ import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 
 function Countdown() {
-  const { startsAt, endsAt, status } = useAuction();
-  const { phase, seconds } = useCountdown(startsAt, endsAt);
+  const { startsAt, endsAt, status, leader } = useAuction(), { phase, seconds } = useCountdown(startsAt, endsAt);
+  const last = phase === "open" && seconds <= 3;
   if (status === "paused") return <span className="flex items-center gap-2 text-lg font-semibold"><Pause className="size-5" />Paused</span>;
   return (
-    <span role="timer" className={cn("text-right", phase === "open" && seconds <= 3 && "animate-pulse")}>
-      <span className="block text-[13px] font-semibold opacity-80">{phase === "intermission" ? "Opens in" : phase === "closed" ? "Hammer" : seconds <= 3 ? "Going, going" : "Time left"}</span>
-      <span className="figure block text-5xl sm:text-7xl short:text-5xl">{phase === "closed" ? "–" : seconds}</span>
+    <span role="timer" className={cn("flex h-full min-w-20 flex-col items-center justify-center px-3 transition-colors sm:min-w-32", last && "bg-[#d3222f]")}>
+      <span className="text-xs font-semibold whitespace-nowrap text-white/80 sm:text-[13px]">{phase === "intermission" ? "Next player" : phase === "closed" ? "Hammer" : last ? (leader ? "Going, going" : "Last call") : "Time left"}</span>
+      <span key={last ? seconds : "steady"} className={cn("figure text-5xl sm:text-6xl short:text-5xl", last && "animate-rise")}>{phase === "closed" ? "–" : seconds}</span>
     </span>
   );
 }
@@ -26,25 +27,31 @@ function Countdown() {
 function DrainBar() {
   const { startsAt, endsAt } = useAuction();
   if (startsAt === null || endsAt === null) return null;
-  return <span key={endsAt} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-current opacity-60" style={{ animation: `drain ${endsAt - startsAt}ms linear both`, }} />;
+  return <span key={endsAt} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 origin-left bg-gold" style={{ animation: `drain ${endsAt - startsAt}ms linear both` }} />;
 }
 
-/** The raised paddle: takes the colours of whoever holds the bid. */
+/** The broadcast lower third: who holds the bid, how much, how long. */
 export function BidSlab() {
-  const { lot, bid, leader, me, startsAt, endsAt } = useAuction();
-  const { phase } = useCountdown(startsAt, endsAt);
+  const { lot, bid, leader, me } = useAuction(), { result } = useSpotlight();
   if (!lot) return null;
-  const waiting = phase === "intermission";
+  // Between lots this shows the last result. The next player stays a secret until bidding opens.
+  const team = result ? result.teamId : leader, amount = result ? result.price : bid || lot.player.base;
+  const label = result ? (result.teamId ? "Sold for" : "Unsold") : leader ? "Current bid" : "Base price";
+  const line = result ? (result.teamId ? (result.teamId === me ? "Welcome to your squad" : getTeam(result.teamId)?.name) : "Back in round two if there is room") : leader ? (leader === me ? "Your bid leads" : getTeam(leader)?.name) : "Waiting for the first bid";
   return (
-    <section aria-label="Current bid" data-team={leader ?? undefined} className={cn("relative overflow-hidden rounded-lg px-5 pt-4 pb-6 short:pt-3 short:pb-4 compact:pt-3 compact:pb-4 transition-colors duration-200 sm:px-7", leader ? "bg-team text-team-on" : "border border-line bg-surface text-ink")}>
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0" aria-live="polite">
-          <p className="text-[13px] font-semibold opacity-80">{waiting ? `Next: ${lot.player.name}` : leader ? "Highest bid" : "Base price"}</p>
-          <p key={bid} className="figure animate-rise text-6xl whitespace-nowrap sm:text-8xl short:text-6xl compact:text-5xl">{formatPrice(bid || lot.player.base)}</p>
-          <p className="mt-1.5 flex h-6 items-center truncate text-sm font-semibold sm:text-base">{leader ? (leader === me ? "Your bid leads" : getTeam(leader)?.name) : "No bids yet"}</p>
-        </div>
-        <Countdown />
+    <section aria-label="Current bid" data-team={team ?? undefined} className="relative z-10 flex h-24 shrink-0 items-stretch overflow-hidden bg-[#0a101e] text-white sm:h-28 short:h-24 compact:h-20">
+      <div key={team ?? "none"} className="lean flex w-28 shrink-0 animate-rise flex-col items-center justify-center bg-team pr-4 text-team-on [--lean:22px] sm:w-48 sm:pr-5">
+        {team ? <span className="font-display text-5xl leading-none font-extrabold sm:text-7xl short:text-6xl compact:text-4xl">{team}</span> : <Gavel aria-hidden="true" className="size-9 opacity-80 sm:size-12" />}
       </div>
+      <div className="flex min-w-0 flex-1 items-center gap-6 pl-1 sm:pl-3" aria-live="polite">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-white/75 sm:text-sm">{label}</p>
+          <p key={amount} className="figure animate-rise text-5xl whitespace-nowrap sm:text-7xl short:text-6xl compact:text-4xl">{result && !result.teamId ? "–" : formatPrice(amount)}</p>
+          <p className="truncate text-xs text-white/75 sm:hidden">{line}</p>
+        </div>
+        <p className="hidden min-w-0 text-lg leading-tight font-semibold text-white/90 sm:block">{line}</p>
+      </div>
+      <div className="flex shrink-0 items-center border-l border-white/12"><Countdown /></div>
       <DrainBar />
     </section>
   );
@@ -58,16 +65,16 @@ const BLOCKED: Record<BidBlock, (max: number) => string> = {
 };
 
 export function BidControls() {
-  const { lot, bid, leader, me, mode, teams, status, startsAt, endsAt, pending, passed, pass, placeBid } = useAuction();
-  const { phase } = useCountdown(startsAt, endsAt);
+  const { lot, bid, leader, me, mode, teams, status, startsAt, endsAt, pending, passed, pass, placeBid, last } = useAuction();
+  const { phase } = useCountdown(startsAt, endsAt), hidden = phase === "intermission" && last !== null;
   const team = teams.find((entry) => entry.id === me);
   const limits = team && { purse: team.purse, squadCount: team.squadCount, overseasCount: team.overseasCount };
   const options = lot ? bidOptions(bid, lot.player.base, 3) : [];
   const legal = (amount: number) => Boolean(limits && lot && !bidBlock(limits, amount, lot.player.overseas, mode));
-  const blocked = lot && limits ? bidBlock(limits, options[0], lot.player.overseas, mode) : null;
+  const blocked = lot && limits && !hidden ? bidBlock(limits, options[0], lot.player.overseas, mode) : null;
   const leading = leader !== null && leader === me;
   const ready = status === "live" && phase === "open" && !leading && !pending;
-  const canPass = Boolean(pass) && status === "live" && !passed && !leading && phase !== "closed";
+  const canPass = Boolean(pass) && status === "live" && !passed && !leading && phase === "open";
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -82,23 +89,26 @@ export function BidControls() {
 
   if (!lot) return null;
   if (!team || !limits) return <Bar><p className="py-3 text-center font-semibold text-soft">You&apos;re watching this auction.</p></Bar>;
-  const note = blocked ? BLOCKED[blocked](maxBid(limits, mode)) : leading ? "You hold the highest bid." : passed ? "You passed. You can still bid until the hammer falls." : null;
+  const note = blocked ? BLOCKED[blocked](maxBid(limits, mode)) : hidden ? null : leading ? "You hold the highest bid." : passed ? "You passed. You can still bid until the hammer falls." : null;
+  const facts = [["Purse", formatPrice(team.purse)], ["Max bid", formatPrice(maxBid(limits, mode))], ["Squad", `${team.squadCount}/${mode.squadMax}`], ["Overseas", `${team.overseasCount}/${mode.overseasMax}`]];
   return (
     <Bar>
-      <dl className="flex justify-between gap-4 text-[13px] text-faint sm:justify-start sm:gap-8">
-        {[["Purse", formatPrice(team.purse)], ["Max bid", formatPrice(maxBid(limits, mode))], ["Squad", `${team.squadCount}/${mode.squadMax}`], ["Overseas", `${team.overseasCount}/${mode.overseasMax}`]].map(([label, value]) => <div key={label} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5"><dt>{label}</dt><dd className="figure text-lg text-ink">{value}</dd></div>)}
-      </dl>
-      <div className="mt-2.5 flex gap-2">
-        <Button size="lg" className="h-14 min-w-0 flex-1 text-lg lg:h-16 lg:text-xl short:h-13" disabled={!ready || Boolean(blocked)} loading={pending} onClick={() => placeBid(options[0])}>{leading ? "Leading" : <>Bid <PriceTag amountCr={options[0]} className="text-2xl lg:text-3xl" /></>}<Kbd>B</Kbd></Button>
-        {options.slice(1).map((amount, index) => <Button key={index} variant="secondary" className={cn("figure h-14 px-3 text-xl lg:h-16 lg:px-5 lg:text-2xl short:h-13 short:px-3", index === 1 && "hidden sm:inline-flex")} aria-label={`Jump bid to ${formatPrice(amount)}`} disabled={!ready || !legal(amount)} onClick={() => placeBid(amount)}>{formatPrice(amount)}</Button>)}
-        {pass && <Button variant="secondary" className="h-14 lg:h-16 lg:px-6 short:h-13" disabled={!canPass} onClick={pass}>{passed ? "Passed" : "Pass"}<Kbd>P</Kbd></Button>}
+      <div className="flex min-h-10 items-center justify-between gap-6 lg:min-h-7">
+        <dl className={cn("flex w-full justify-between gap-4 text-[13px] text-faint sm:w-auto sm:justify-start sm:gap-8", note && "max-lg:hidden")}>
+          {facts.map(([label, value]) => <div key={label} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5"><dt>{label}</dt><dd className="figure text-lg text-ink">{value}</dd></div>)}
+        </dl>
+        <p role="status" className={cn("text-[13px] font-medium", blocked ? "text-signal" : "text-soft", !note && "hidden")}>{note}</p>
       </div>
-      <p role="status" className={cn("mt-2 min-h-5 text-[13px]", blocked ? "text-signal" : "text-soft", !note && "hidden lg:block short:hidden")}>{note}</p>
+      <div className="mt-2 flex gap-2">
+        <Button size="lg" className="h-14 min-w-0 flex-1 text-lg lg:h-16 lg:text-xl short:h-14" disabled={!ready || Boolean(blocked)} loading={pending} onClick={() => placeBid(options[0])}>{hidden ? "Next player coming up" : leading ? "Leading" : <>Bid <PriceTag amountCr={options[0]} className="text-2xl lg:text-3xl" /></>}<Kbd>B</Kbd></Button>
+        {!hidden && options.slice(1).map((amount, index) => <Button key={index} variant="secondary" className={cn("figure h-14 px-3 text-xl lg:h-16 lg:px-5 lg:text-2xl short:h-14 short:px-4", index === 1 && "hidden sm:inline-flex")} aria-label={`Jump bid to ${formatPrice(amount)}`} disabled={!ready || !legal(amount)} onClick={() => placeBid(amount)}>{formatPrice(amount)}</Button>)}
+        {pass && <Button variant="secondary" className="h-14 lg:h-16 lg:px-6 short:h-14" disabled={!canPass} onClick={pass}>{passed && !hidden ? "Passed" : "Pass"}<Kbd>P</Kbd></Button>}
+      </div>
     </Bar>
   );
 }
 
-/** Pinned to the bottom of the screen on phones, in the normal flow on wider screens. */
+/** Pinned to the bottom of the screen on phones, docked under the lower third on wider screens. */
 function Bar({ children }: { children: ReactNode }) {
-  return <section aria-label="Your bid" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-floating lg:sticky lg:rounded-lg lg:border lg:p-5 lg:shadow-rest short:p-3">{children}</section>;
+  return <section aria-label="Your bid" className="fixed inset-x-0 bottom-0 z-20 shrink-0 bg-surface px-4 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))] lg:static lg:px-6 lg:pt-3 lg:pb-4 short:py-2.5">{children}</section>;
 }

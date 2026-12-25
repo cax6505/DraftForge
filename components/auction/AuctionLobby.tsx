@@ -9,10 +9,12 @@ import { TimerPicker } from "@/components/auction/SetupFields";
 import { Button } from "@/components/ui/button";
 import { TeamPicker } from "@/components/ui/FranchiseCard";
 import { Field, Input } from "@/components/ui/input";
-import { Card, Chip, PageHeader } from "@/components/ui/primitives";
+import { ArenaHeader } from "@/components/ui/ArenaHeader";
+import { Card, Chip } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamLogo } from "@/components/ui/TeamLogo";
 import { IPL_TEAMS } from "@/lib/design-tokens";
+import { faceOf } from "@/lib/photos";
 import { formatPrice } from "@/lib/format-price";
 import { api, RoomError, type Seat } from "@/lib/room-api";
 import { NAME_KEY, saveSeat, useStored, writeStored } from "@/lib/session";
@@ -61,9 +63,9 @@ function HostControls() {
 export function AuctionLobby() {
   const { code, mode, teams, me, isHost, startingPurse, timer } = useAuction();
   return (
-    <main className="page pb-10">
-      <PageHeader title="Auction lobby" description={`${mode.label}. ${formatPrice(startingPurse)} purse, ${timer}-second timer, squads of ${mode.squadMin} to ${mode.squadMax}.`} action={code && <Button variant="secondary" size="lg" onClick={() => copyInvite(code)}><span className="font-mono text-2xl tracking-widest">{code}</span><Copy />Invite</Button>} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)]">
+    <main>
+      <ArenaHeader title="Auction lobby" team={me} players={[faceOf(me ?? teams[0]?.id)]} description={`${mode.label}. ${formatPrice(startingPurse)} purse, ${timer}-second timer, squads of ${mode.squadMin} to ${mode.squadMax}.`} action={code && <Button variant="stage" size="lg" onClick={() => copyInvite(code)}><span className="font-mono text-2xl tracking-widest">{code}</span><Copy />Invite</Button>} />
+      <div className="page grid items-start gap-5 pt-6 pb-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)]">
         <div className="space-y-5">
           {!me && <JoinCard />}
           {isHost && <HostControls />}

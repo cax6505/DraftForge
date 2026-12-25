@@ -173,7 +173,10 @@ begin
 end $$;
 
 -- ── Auction ────────────────────────────────────────────────────────────────────────────────
--- Opens the next lot, or completes the auction. Unsold players return once, in round 2.
+-- Opens the next lot, or completes the auction. Sets come up in order; the players inside each set are
+-- shuffled per room, and nothing tells browsers who is next.
+-- Unsold players return once, in round 2.
+-- Sets come up in order. The player inside a set is drawn when the hammer falls, so nobody can work out who is next.
 create or replace function open_next_lot(p_room_id uuid, p_delay interval) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_room rooms; v_next varchar; v_round smallint;
@@ -182,12 +185,12 @@ begin
   v_round := v_room.auction_round;
   if v_round = 1 then
     select l.player_id into v_next from auction_lots l where l.mode = v_room.auction_mode
-      and not exists (select 1 from room_sold_players s where s.room_id = p_room_id and s.player_id = l.player_id) order by l.lot_no limit 1;
+      and not exists (select 1 from room_sold_players s where s.room_id = p_room_id and s.player_id = l.player_id) order by (select min(x.lot_no) from auction_lots x where x.mode = l.mode and x.set_code = l.set_code), random() limit 1;
     if v_next is null then v_round := 2; end if;
   end if;
   if v_round = 2 then
     select l.player_id into v_next from auction_lots l join room_sold_players s on s.room_id = p_room_id and s.player_id = l.player_id
-      where l.mode = v_room.auction_mode and s.team_id = 'UNSOLD' and s.auction_round = 1 order by l.lot_no limit 1;
+      where l.mode = v_room.auction_mode and s.team_id = 'UNSOLD' and s.auction_round = 1 order by (select min(x.lot_no) from auction_lots x where x.mode = l.mode and x.set_code = l.set_code), random() limit 1;
   end if;
   if v_next is null or not exists (select 1 from room_franchises f join auction_modes m on m.id = v_room.auction_mode where f.room_id = p_room_id and f.squad_count < m.squad_max) then
     update rooms set status = 'completed', current_player_id = null, current_bid_cr = 0, current_highest_bidder_id = null, timer_ends_at = null, lot_starts_at = null, auction_round = v_round, updated_at = now() where id = p_room_id;

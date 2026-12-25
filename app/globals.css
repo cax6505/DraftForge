@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
 /* Laptop-height screens, where the room has to fit without scrolling. */
 @custom-variant short (@media (min-width: 1024px) and (max-height: 820px));
@@ -25,6 +25,7 @@
   --color-pitch-tint: var(--pitch-tint);
   --color-signal: var(--signal);
   --color-signal-tint: var(--signal-tint);
+  --color-arena: var(--arena);
   --color-stage: var(--stage);
   --color-on-stage: var(--on-stage);
   --color-on-stage-soft: var(--on-stage-soft);
@@ -46,76 +47,73 @@
   --animate-rise: rise 360ms var(--ease-emphasized) both;
   --animate-stamp: stamp 420ms var(--ease-emphasized) both;
   --animate-flash: flash 900ms var(--ease-standard);
+  --animate-enter: enter 520ms var(--ease-emphasized) both;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 }
 
 :root {
-  color-scheme: light;
-  --canvas: #f3f6fa;
-  --surface: #ffffff;
-  --surface-sunken: #e9eef5;
-  --ink: #0b1b3a;
-  --ink-muted: #4c5970;
-  --ink-faint: #5f6b80;
-  --border: rgba(11, 27, 58, 0.1);
-  --border-strong: rgba(11, 27, 58, 0.2);
-  --gold: #e0a106;
-  --gold-hover: #eeb01a;
-  --gold-tint: #fff4d3;
-  --gold-ink: #7d5700;
-  --on-gold: #0b1b3a;
-  --pitch: #0a7a43;
-  --pitch-tint: #e6f6ed;
-  --signal: #c42b31;
-  --signal-tint: #fff0f0;
-  --stage: #0b1b3a;
+  color-scheme: dark;
+  --canvas: #070b14;
+  --surface: #0f1626;
+  --surface-sunken: #1a2338;
+  --ink: #f5f7fb;
+  --ink-muted: #b6c0d3;
+  --ink-faint: #94a0b8;
+  --border: rgba(214, 226, 250, 0.11);
+  --border-strong: rgba(214, 226, 250, 0.24);
+  --gold: #ffc42e;
+  --gold-hover: #ffd566;
+  --gold-tint: #362a0d;
+  --gold-ink: #ffce52;
+  --on-gold: #0a0f1c;
+  --pitch: #4fd58c;
+  --pitch-tint: #10301f;
+  --signal: #ff8388;
+  --signal-tint: #3a1a20;
+  --elevation-rest: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --elevation-raised: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --elevation-floating: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --arena: #060a13;
+  --stage: #131c30;
   --on-stage: #ffffff;
-  --on-stage-soft: #b4c0d6;
-  --elevation-rest: 0 1px 2px rgba(35, 55, 88, 0.06), 0 2px 8px rgba(35, 55, 88, 0.05);
-  --elevation-raised: 0 2px 4px rgba(35, 55, 88, 0.06), 0 10px 28px rgba(35, 55, 88, 0.12);
-  --elevation-floating: 0 4px 8px rgba(35, 55, 88, 0.08), 0 24px 56px rgba(35, 55, 88, 0.22);
-  --team: var(--ink);
+  --on-stage-soft: #b9c4d9;
+  --team: #2b3a5c;
   --team-soft: var(--surface-sunken);
   --team-on: #ffffff;
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
-  --canvas: #091321;
-  --surface: #101e31;
-  --surface-sunken: #182a41;
-  --ink: #f3f6fa;
-  --ink-muted: #bac5d6;
-  --ink-faint: #97a5bb;
-  --border: rgba(226, 235, 248, 0.12);
-  --border-strong: rgba(226, 235, 248, 0.24);
-  --gold: #f2bd3e;
-  --gold-hover: #ffd167;
-  --gold-tint: #3c3119;
-  --gold-ink: #f5c95c;
-  --pitch: #5bd091;
-  --pitch-tint: #153626;
-  --signal: #ff8a8e;
-  --signal-tint: #3c2025;
-  --stage: #14263e;
-  --elevation-rest: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --elevation-raised: 0 10px 28px rgba(0, 0, 0, 0.32);
-  --elevation-floating: 0 24px 56px rgba(0, 0, 0, 0.5);
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #eef1f6;
+  --surface: #ffffff;
+  --surface-sunken: #e2e8f1;
+  --ink: #0a0f1c;
+  --ink-muted: #48546a;
+  --ink-faint: #59657a;
+  --border: rgba(10, 15, 28, 0.11);
+  --border-strong: rgba(10, 15, 28, 0.22);
+  --gold-tint: #fff0c4;
+  --gold-ink: #7a5300;
+  --pitch: #0a7240;
+  --pitch-tint: #dff3e8;
+  --signal: #bd272d;
+  --signal-tint: #ffecec;
+  --elevation-rest: 0 1px 2px rgba(35, 55, 88, 0.08);
+  --elevation-raised: 0 10px 28px rgba(35, 55, 88, 0.14);
+  --elevation-floating: 0 24px 56px rgba(35, 55, 88, 0.24);
 }
 
 /* Franchise colour is set once, on any element with data-team, and inherited from there. */
 [data-team="CSK"] { --team: #f2b705; --team-on: #0b1b3a; }
-[data-team="MI"] { --team: #00559c; --team-on: #ffffff; }
-[data-team="RCB"] { --team: #ae0f1d; --team-on: #ffffff; }
-[data-team="KKR"] { --team: #4a2a82; --team-on: #ffffff; }
+[data-team="MI"] { --team: #0062b5; --team-on: #ffffff; }
+[data-team="RCB"] { --team: #c4101f; --team-on: #ffffff; }
+[data-team="KKR"] { --team: #6338ad; --team-on: #ffffff; }
 [data-team="DC"] { --team: #1c60c4; --team-on: #ffffff; }
 [data-team="PBKS"] { --team: #d32f3c; --team-on: #ffffff; }
 [data-team="RR"] { --team: #cb1f76; --team-on: #ffffff; }
 [data-team="SRH"] { --team: #c2470c; --team-on: #ffffff; }
-[data-team="GT"] { --team: #24344f; --team-on: #ffffff; }
+[data-team="GT"] { --team: #3b5688; --team-on: #ffffff; }
 [data-team="LSG"] { --team: #0a7690; --team-on: #ffffff; }
-[data-theme="dark"] [data-team="GT"] { --team: #42608f; }
-[data-theme="dark"] [data-team="KKR"] { --team: #6a45ad; }
 [data-team] { --team-soft: color-mix(in oklab, var(--team) 20%, var(--surface)); }
 
 @layer base {
@@ -145,6 +143,29 @@
   @media (min-width: 1024px) { .page { width: min(100% - 64px, 1440px); } }
 }
 
+/*
+ * The arena: a dark stage lit from above, washed in the colour of whoever holds the bid.
+ * --glow is a registered colour, so the wash fades from one franchise to the next.
+ */
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #2b3a5c; }
+.arena {
+  --glow: var(--team);
+  transition: --glow 500ms var(--ease-standard);
+  color: #fff;
+  background:
+    radial-gradient(34% 60% at 14% -8%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(34% 60% at 88% -8%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(58% 92% at 68% 62%, color-mix(in oklab, var(--glow) 88%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in oklab, var(--glow) 16%, var(--arena)), var(--arena) 82%);
+}
+.arena-dots { background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.4px); background-size: 11px 11px; mask-image: linear-gradient(180deg, #000, transparent 46%); opacity: 0.16; }
+.cutout { mask-image: linear-gradient(180deg, #000 72%, transparent 99%); filter: drop-shadow(0 0 34px color-mix(in oklab, var(--team) 55%, transparent)) contrast(1.05); }
+/* A smaller, still version of the arena for cards and tiles. */
+.poster { color: #fff; background: radial-gradient(90% 60% at 50% 38%, color-mix(in oklab, var(--team) 92%, white 8%), transparent 78%), linear-gradient(180deg, color-mix(in oklab, var(--team) 62%, var(--arena)), var(--arena) 96%); }
+.poster-shade { background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--arena) 94%, transparent) 72%); }
+/* Broadcast graphics lean forward. */
+.lean { clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean, 18px)) 100%, 0 100%); }
+
 /* Native dialogs: centred modal, side drawer, or bottom sheet on small screens. */
 .sheet { position: fixed; padding: 0; border: 0; background: var(--surface); box-shadow: var(--elevation-floating); overflow: hidden; }
 .sheet[open] { display: flex; flex-direction: column; }
@@ -157,6 +178,7 @@
 body:has(dialog[open]) { overflow: hidden; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes enter { from { opacity: 0; transform: translateX(36px) scale(1.03); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
 @keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }

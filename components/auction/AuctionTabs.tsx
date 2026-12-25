@@ -2,26 +2,46 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuction } from "@/components/auction/AuctionContext";
-import { SquadSummary } from "@/components/auction/MySquadDrawer";
-import { UpcomingQueue } from "@/components/auction/UpcomingQueue";
+import { SquadBoard } from "@/components/auction/MySquadDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PlayerFace } from "@/components/ui/PlayerPhoto";
 import { PriceTag } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { TeamLogo } from "@/components/ui/TeamLogo";
+import { getTeam } from "@/lib/design-tokens";
 import { getPlayer } from "@/lib/players";
 import { cn } from "@/lib/utils";
 
-function Activity() {
-  const { bids, sales } = useAuction();
+function BidHistory() {
+  const { bids, me } = useAuction();
   return (
-    <div className="space-y-5">
-      <section>
-        <h3 className="mb-1 font-semibold">This lot</h3>
-        {bids.length ? <ol>{[...bids].reverse().map((bid, index) => <li key={bid.key} className={cn("flex items-center gap-3 border-b border-line py-2 last:border-0", index === 0 && "animate-flash rounded-sm")}><TeamLogo teamId={bid.teamId} size="sm" /><span className={cn("flex-1 text-[13px]", index === 0 ? "font-semibold" : "text-faint")}>{index === 0 ? "Leads" : "Outbid"}</span><PriceTag amountCr={bid.amount} className={cn("text-xl", index > 0 && "text-soft")} /></li>)}</ol> : <p className="py-2 text-soft">Waiting for the first bid.</p>}
-      </section>
-      {sales.length > 0 && <section><h3 className="mb-1 font-semibold">Recent sales</h3><ul>{sales.slice(-12).reverse().map((sale) => <li key={sale.playerId} className="flex items-center gap-3 border-b border-line py-2 last:border-0"><TeamLogo teamId={sale.teamId} size="sm" /><span className="min-w-0 flex-1 truncate">{getPlayer(sale.playerId)?.name}</span><PriceTag amountCr={sale.price} className="text-lg" /></li>)}</ul></section>}
-    </div>
+    <section aria-label="Bids on this player" className="flex h-56 shrink-0 flex-col border-b border-line lg:h-[36%] short:h-[32%]">
+      <h2 className="flex items-baseline justify-between px-4 pt-3 pb-2 font-semibold">Bids{bids.length > 0 && <span className="text-[13px] font-normal text-faint">{bids.length} on this player</span>}</h2>
+      {bids.length ? (
+        <ol className="min-h-0 flex-1 overflow-y-auto">
+          {[...bids].reverse().map((bid, index) => (
+            <li key={bid.key} data-team={bid.teamId} className={cn("flex items-center gap-3 px-4", index === 0 ? "animate-rise bg-team py-2.5 text-team-on" : "border-b border-line py-2")}>
+              <span className={cn("w-14 font-display leading-none font-extrabold", index === 0 ? "text-2xl" : "text-lg")}>{bid.teamId}</span>
+              <span className={cn("flex-1 truncate text-[13px]", index > 0 && "text-faint")}>{bid.teamId === me ? "You" : index === 0 ? getTeam(bid.teamId)?.name : ""}</span>
+              <PriceTag amountCr={bid.amount} className={index === 0 ? "text-2xl" : "text-lg text-soft"} />
+            </li>
+          ))}
+        </ol>
+      ) : <p className="px-4 text-soft">No bids yet.</p>}
+    </section>
+  );
+}
+
+function Sales() {
+  const { sales } = useAuction();
+  if (!sales.length) return <p className="text-soft">Nobody has been sold yet.</p>;
+  return (
+    <ul>
+      {sales.slice(-40).reverse().map((sale) => {
+        const player = getPlayer(sale.playerId);
+        return player && <li key={sale.playerId} className="flex items-center gap-3 border-b border-line py-2 last:border-0"><PlayerFace player={player} team={sale.teamId} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate leading-tight font-medium">{player.name}</span><span className="text-[13px] text-faint">{sale.teamId}</span></span><PriceTag amountCr={sale.price} className="text-xl" /></li>;
+      })}
+    </ul>
   );
 }
 
@@ -33,7 +53,7 @@ export function Chat() {
     <div className="flex h-full min-h-64 flex-col">
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pb-3" aria-live="polite">
         {!chat.length && <p className="py-2 text-soft">{connection === "live" ? "No messages yet. Say hello." : "Chat needs the live connection, which is not available right now."}</p>}
-        {chat.map((message) => <div key={message.id} className="flex items-start gap-2.5">{message.teamId && <TeamLogo teamId={message.teamId} size="sm" />}<p className="min-w-0 break-words"><span className="mr-2 font-semibold">{message.name}</span>{message.text}</p></div>)}
+        {chat.map((message) => <p key={message.id} data-team={message.teamId ?? undefined} className="min-w-0 break-words">{message.teamId && <span className="mr-1.5 rounded-[4px] bg-team px-1.5 py-0.5 font-display text-sm font-bold text-team-on">{message.teamId}</span>}<span className="mr-2 font-semibold">{message.name}</span>{message.text}</p>)}
         <div ref={end} />
       </div>
       <form onSubmit={submit} className="flex gap-2"><Input aria-label="Message" value={text} maxLength={240} disabled={connection !== "live"} onChange={(event) => setText(event.target.value)} placeholder="Message the room" /><Button type="submit" variant="secondary" disabled={connection !== "live" || !text.trim()}>Send</Button></form>
@@ -41,17 +61,18 @@ export function Chat() {
   );
 }
 
-type Tab = "bids" | "next" | "squad" | "chat";
+type Tab = "squad" | "sales" | "chat";
 
 export function AuctionTabs() {
-  const { me, kind } = useAuction(), [tab, setTab] = useState<Tab>("bids");
-  const options: { value: Tab; label: string }[] = [{ value: "bids", label: "Bids" }, { value: "next", label: "Next up" }];
-  if (me) options.push({ value: "squad", label: "My squad" });
+  const { me, kind } = useAuction(), [tab, setTab] = useState<Tab>(me ? "squad" : "sales");
+  const options: { value: Tab; label: string }[] = me ? [{ value: "squad", label: "My squad" }] : [];
+  options.push({ value: "sales", label: "Sales" });
   if (kind === "room") options.push({ value: "chat", label: "Chat" });
   return (
-    <aside className="panel flex flex-col p-3 lg:min-h-0">
-      <SegmentedControl label="Auction panel" hideLabel options={options} value={tab} onChange={setTab} />
-      <div className="min-h-0 flex-1 px-1 pt-4 lg:overflow-y-auto">{tab === "bids" ? <Activity /> : tab === "next" ? <UpcomingQueue /> : tab === "squad" && me ? <SquadSummary teamId={me} /> : <Chat />}</div>
+    <aside className="flex flex-col bg-surface lg:min-h-0 lg:border-l lg:border-line">
+      <BidHistory />
+      <div className="px-4 pt-3"><SegmentedControl label="Auction panel" hideLabel options={options} value={tab} onChange={setTab} /></div>
+      <div className="min-h-64 flex-1 px-4 pt-3 pb-4 lg:min-h-0 lg:overflow-y-auto">{tab === "squad" && me ? <SquadBoard teamId={me} /> : tab === "chat" ? <Chat /> : <Sales />}</div>
     </aside>
   );
 }

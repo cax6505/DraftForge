@@ -51,14 +51,15 @@ export function SoloProvider({ initial, onRestart, children, demo = false }: Pro
   const view = useMemo<AuctionView>(() => {
     const player = getPlayer(solo.queue[0]?.playerId), mode = getMode(solo.mode);
     return {
-      kind: "solo", status: solo.finished ? "completed" : table.paused ? "paused" : "live", connection: "local", code: null, mode, timer: solo.timer, startingPurse: solo.startingPurse, isPrivate: true, me, isHost: true,
-      teams: solo.teams.map((team) => ({ id: team.id, manager: team.manager, isHost: team.isUser, isBot: !team.isUser, online: true, purse: team.purse, squadCount: team.players.length, overseasCount: team.overseas })),
+      kind: "solo", status: solo.finished ? "completed" : table.paused ? "paused" : "live", connection: "local", code: null, mode, timer: solo.timer, startingPurse: solo.startingPurse, isPrivate: true, me: demo ? null : me, isHost: true,
+      // Nobody plays the user franchise in the demo, so it is left out.
+      teams: solo.teams.filter((team) => !demo || !team.isUser).map((team) => ({ id: team.id, manager: team.manager, isHost: team.isUser, isBot: !team.isUser, online: true, purse: team.purse, squadCount: team.players.length, overseasCount: team.overseas })),
       lot: player && !solo.finished ? { player, set: solo.queue[0].set, number: solo.lotNumber, total: solo.totalLots, round: solo.round } : null,
       bid: solo.bid, leader: solo.leader, bids: solo.bids.map((bid, index) => ({ key: `${solo.lotNumber}-${index}`, ...bid })),
       startsAt: table.paused || solo.finished ? null : table.startsAt, endsAt: table.paused || solo.finished ? null : table.endsAt,
-      sales: solo.sales, last: solo.last, upcoming: solo.queue.slice(1), passed: table.passed, pending: false, speed: table.speed, chat: [],
+      sales: solo.sales, last: solo.last, passed: table.passed, pending: false, speed: table.speed, chat: [],
     };
-  }, [solo, table.paused, table.passed, table.speed, table.startsAt, table.endsAt, me]);
+  }, [solo, table.paused, table.passed, table.speed, table.startsAt, table.endsAt, me, demo]);
 
   const value = useMemo(() => ({ ...view, ...actions }), [view, actions]);
   return <AuctionContextProvider value={value}>{children}</AuctionContextProvider>;

@@ -27,7 +27,7 @@ export function GuideClientContent() {
   return (
     <div className="min-w-0 space-y-14">
       <Section id="bidding" title="Bidding">
-        <p>Players come up one at a time. The first bid is the base price, and every bid restarts the timer. When it runs out, the highest bidder gets the player. There is a {INTERMISSION_SECONDS}-second pause between lots.</p>
+        <p>Players come up one at a time. The first bid is the base price, and every bid restarts the timer. When it runs out, the highest bidder gets the player. There is a {INTERMISSION_SECONDS}-second pause between lots. The order inside each set is drawn at random, so nobody knows who comes next.</p>
         <table className="w-full"><thead><tr className="text-[13px] text-faint"><th className="pb-2 text-left font-semibold">Current bid</th><th className="pb-2 text-left font-semibold">Goes up by</th></tr></thead><tbody>{BID_LADDER.map((step, index) => { const from = BID_LADDER[index - 1]?.below; return <tr key={step.increment}><td className={cell}>{!from ? `Below ${formatPrice(step.below)}` : step.below === Infinity ? `${formatPrice(from)} and above` : `${formatPrice(from)} up to ${formatPrice(step.below)}`}</td><td className={cell}><PriceTag amountCr={step.increment} className="text-xl" /></td></tr>; })}</tbody></table>
         <TryLadder />
         <p>The two buttons beside the main one jump ahead on the ladder, which is useful for shaking off a rival early. You can&apos;t outbid yourself. On a keyboard, press <Kbd className="inline-block">B</Kbd> to bid and <Kbd className="inline-block">P</Kbd> to pass in a solo auction.</p>

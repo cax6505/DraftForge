@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
+import credits from "@/lib/data/photo-credits.json";
+import photoIds from "@/lib/data/photo-ids.json";
 import { MODES, bidBlock, bidOptions, maxBid, nextBid, type ModeId } from "@/lib/auction-engine";
 import { IPL_TEAMS } from "@/lib/design-tokens";
 import { formatPrice } from "@/lib/format-price";
 import { PLAYERS, buildLots, getPlayer, modePool, setLabel } from "@/lib/players";
 import { bestXI, rankTeams } from "@/lib/results";
-import { botBid, createSolo, currentPlayer, hammer, placeBid, simulateToEnd } from "@/lib/solo/engine";
+import { botBid, createSolo, currentPlayer, drawOrder, hammer, placeBid, simulateToEnd } from "@/lib/solo/engine";
 
 const mega = MODES.mega_auction;
 
@@ -88,6 +91,25 @@ test("solo bidding rejects illegal bids and settles sales", () => {
   const sold = hammer(top), me = sold.teams[0];
   assert.equal(me.purse, 40); assert.equal(me.players[0].playerId, player.id); assert.equal(sold.last?.teamId, "MI");
   assert.equal(top.teams[0].players.length, 0, "input state is not mutated");
+});
+
+test("lots are drawn at random inside each set, and sets keep their order", () => {
+  const lots = buildLots("mega_auction"), sets = lots.map((lot) => lot.set), draws = [0, 1, 2].map(() => drawOrder(lots, Math.random));
+  for (const draw of draws) {
+    assert.deepEqual(draw.map((lot) => lot.set), sets);
+    assert.deepEqual(draw.map((lot) => lot.playerId).sort(), lots.map((lot) => lot.playerId).sort());
+  }
+  assert.notDeepEqual(draws[0], draws[1]);
+  assert.equal(new Set([1, 2, 3, 4, 5, 6].map((seed) => createSolo({ teamId: "CSK", name: "Me", mode: "mega_auction", opponents: 9, purse: 120, timer: 10, seed }).queue[0].playerId)).size > 1, true);
+});
+
+test("every photo belongs to a player and carries a credit", () => {
+  assert.equal(new Set(photoIds).size, photoIds.length);
+  for (const id of photoIds) {
+    const credit = (credits as Record<string, { artist: string; license: string; source: string }>)[id];
+    assert.ok(getPlayer(id), id); assert.ok(credit?.artist && credit.license && credit.source, `${id} has no credit`);
+    for (const file of [`${id}.webp`, `${id}-s.webp`]) assert.ok(existsSync(`public/players/${file}`), file);
+  }
 });
 
 test("best XI obeys selection rules", () => {

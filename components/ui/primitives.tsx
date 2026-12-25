@@ -27,15 +27,6 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn("animate-shimmer rounded-md bg-sunken", className)} />;
 }
 
-export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10 pb-8">
-      <div><h1 className="headline text-5xl sm:text-6xl">{title}</h1>{description && <p className="mt-3 max-w-2xl text-soft">{description}</p>}</div>
-      {action}
-    </header>
-  );
-}
-
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
   return <kbd className={cn("hidden rounded-[5px] border border-current/30 px-1.5 font-mono text-[11px] leading-5 font-medium opacity-75 lg:inline-block", className)}>{children}</kbd>;
 }

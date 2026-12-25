@@ -48,6 +48,12 @@ function random(state: SoloState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+/** Sets come up in order, but the players inside each one are drawn at random, so nobody knows who is next. */
+export function drawOrder(lots: Lot[], chance: () => number): Lot[] {
+  const sets = [...new Set(lots.map((lot) => lot.set))];
+  return lots.map((lot) => ({ lot, set: sets.indexOf(lot.set), order: chance() })).sort((a, b) => a.set - b.set || a.order - b.order).map(({ lot }) => lot);
+}
+
 const worth = (rating: number) => 0.3 + 20 * Math.max(0, (rating - 34) / 60) ** 2.7;
 
 /** Expected price for a player in this auction, given how much money is in the room. */
@@ -65,6 +71,7 @@ export function createSolo(setup: SoloSetup): SoloState {
     version: 2, seed: setup.seed ?? Math.floor(Math.random() * 2 ** 31), mode: rules.id, timer: setup.timer, startingPurse: setup.purse, teams: [],
     queue: buildLots(rules.id), totalLots: 0, unsold: [], round: 1, bid: 0, leader: null, bids: [], limits: {}, marketScale: 1, sales: [], lotNumber: 1, finished: false, last: null,
   };
+  state.queue = drawOrder(state.queue, () => random(state));
   state.totalLots = state.queue.length;
   const rivals = IPL_TEAMS.filter((team) => team.id !== setup.teamId).map((team) => ({ team, order: random(state) })).sort((a, b) => a.order - b.order).slice(0, setup.opponents);
   const styleOffset = Math.floor(random(state) * STYLES.length);
@@ -87,6 +94,8 @@ function openLot(state: SoloState, rules: ModeRules) {
   // Squad size each AI franchise plans for: the usual middle, or a fair share when the pool is tight.
   const goal = Math.max(rules.squadMin, Math.min(Math.round((rules.squadMin + rules.squadMax) / 2), Math.floor(modePool(state.mode).length / state.teams.length) - 1));
   const supply = state.queue.length + (state.round === 1 ? state.unsold.length : 0);
+  // Places AI franchises still have to fill to reach a legal squad.
+  const missing = state.teams.reduce((sum, team) => sum + (team.isUser ? 0 : Math.max(0, rules.squadMin - team.players.length)), 0), scarce = supply <= missing * 2.5;
   for (const team of state.teams) {
     if (team.isUser) continue;
     const roster = team.players.length;
@@ -101,9 +110,13 @@ function openLot(state: SoloState, rules: ModeRules) {
     let limit = value * need * pressure ** 0.8 * style * overseas * (0.72 + random(state) * 0.56);
     // Below the minimum squad with few lots left, a base-price player is always worth having.
     const urgent = roster < rules.squadMin && supply <= (rules.squadMin - roster) * state.teams.length * 1.6;
-    if (urgent || (roster < rules.squadMin && state.round === 2)) limit = Math.max(limit, player.base * 1.2);
+    if (urgent || (roster < rules.squadMin && (scarce || state.round === 2))) limit = Math.max(limit, player.base * 1.2);
+    // The last few players go to whoever still needs them.
+    else if (scarce && missing > 0) limit = 0;
     else if (roster >= goal && (player.rating < 60 || supply < state.teams.length * 6)) limit *= 0.3;
-    state.limits[team.id] = roundCr(Math.min(limit, maxBid(limitsOf(team), rules)));
+    // Keep enough for real base prices on the places still to fill, not just the legal reserve.
+    const budget = team.purse - 1.5 * Math.max(0, rules.squadMin - roster - 1);
+    state.limits[team.id] = roundCr(Math.min(limit, Math.max(budget, player.base), maxBid(limitsOf(team), rules)));
   }
 }
 
@@ -147,7 +160,7 @@ export function hammer(input: SoloState): SoloState {
   state.last = { playerId: lot.playerId, teamId: winner?.id ?? null, price: winner ? state.bid : 0 };
   state.lotNumber += 1;
   // Unsold players return once, for the accelerated round.
-  if (!state.queue.length && state.round === 1 && state.unsold.length) { state.queue = state.unsold; state.unsold = []; state.round = 2; state.totalLots += state.queue.length; }
+  if (!state.queue.length && state.round === 1 && state.unsold.length) { state.queue = drawOrder(state.unsold, () => random(state)); state.unsold = []; state.round = 2; state.totalLots += state.queue.length; }
   if (!state.queue.length || state.teams.every((team) => team.players.length >= rules.squadMax)) return { ...state, queue: [], bid: 0, leader: null, bids: [], finished: true };
   openLot(state, rules);
   return state;

@@ -2,48 +2,53 @@
 
 ## Direction
 
-**Stadium daylight, auction house precision.** Build a crisp, high contrast broadcast interface with a cool bright canvas, deep navy ink, auction gold, condensed display typography, and franchise colors as identity accents. Avoid generic sports-template layouts, purple or indigo gradients, neon glows, excessive glass, stock stadium imagery, official franchise marks, gradient text, emoji icons, decorative blobs, and motion without a purpose.
+**Match night under lights.** The player is the show. A dark arena, one real person standing in it, huge condensed type, and a wash of colour from whichever franchise holds the bid. It should feel like the television broadcast of an auction, not an admin dashboard. Avoid floating white cards around the stage, equal-weight panels, glassmorphism, gradient text, emoji icons, official franchise marks and motion without a purpose.
 
 ## Design principles
 
 - Real-time state always renders immediately. Motion is decorative, transform/opacity only, and never queues or hides auction state.
 - Use live data only. Every data view has loading, empty, error, offline, and reconnecting presentations as applicable.
 - Build shared primitives before page-specific patterns. Keep controls keyboard accessible and give every interactive state visible feedback.
-- Start with a light theme. All semantic colors are CSS variables so `[data-theme="dark"]` can replace them without component changes.
+- Dark is the default. `[data-theme="light"]` replaces the semantic variables for people who prefer it; the arena, posters and lower third stay dark in both.
+- **Never reveal who is next.** No queue, no "next up", no name, price or limit that belongs to a player who is not on stage yet. Between lots the room shows the last result. The order inside a set is drawn at random.
 - Use color and team monograms for franchise identity; do not use official logos or trademarked marks.
 
 ## Color tokens
 
-Defined in `app/globals.css` on `:root`, mapped into Tailwind v4's `@theme inline` namespace. Dark mode structure is defined under `[data-theme="dark"]`.
+Defined in `app/globals.css` on `:root`, mapped into Tailwind v4's `@theme inline` namespace. Light overrides live under `[data-theme="light"]`.
 
-| Token | Light value | Use |
-| --- | --- | --- |
-| `--canvas` | `#F3F6FA` | App background |
-| `--surface` | `#FFFFFF` | Cards and panels |
-| `--surface-sunken` | `#E9EEF5` | Inset controls and tracks |
-| `--ink` | `#0B1B3A` | Primary text |
-| `--ink-muted` | `#4C5970` | Supporting text |
-| `--ink-faint` | `#5F6B80` | Quiet metadata. Still passes AA on every surface |
-| `--border` | `rgba(11,27,58,.10)` | Hairline borders |
-| `--border-strong` | `rgba(11,27,58,.20)` | Emphasized borders |
-| `--gold` | `#E0A106` | Bid action, highest bid, primary CTA |
-| `--gold-hover` | `#EEB01A` | Gold hover |
-| `--gold-ink` | `#7D5700` | Gold text on light surfaces. Never set text in `--gold` |
-| `--on-gold` | `#0B1B3A` | Text on gold |
-| `--gold-tint` | `#FFF4D3` | Gold soft fill |
-| `--pitch` | `#0A7A43` | Success and sold |
-| `--signal` | `#C42B31` | Danger, unsold, urgency |
-| `--stage`, `--on-stage` | `#0B1B3A`, `#FFFFFF` | The navy stage behind the player under the hammer, and toasts |
+| Token | Dark (default) | Light | Use |
+| --- | --- | --- | --- |
+| `--canvas` | `#070B14` | `#EEF1F6` | App background |
+| `--surface` | `#0F1626` | `#FFFFFF` | Panels |
+| `--surface-sunken` | `#1A2338` | `#E2E8F1` | Inset controls and tracks |
+| `--ink` | `#F5F7FB` | `#0A0F1C` | Primary text |
+| `--ink-muted` | `#B6C0D3` | `#48546A` | Supporting text |
+| `--ink-faint` | `#94A0B8` | `#59657A` | Quiet metadata. Still passes AA on every surface |
+| `--gold` | `#FFC42E` | same | Bid action, primary CTA, focus ring |
+| `--gold-ink` | `#FFCE52` | `#7A5300` | Gold text. Never set text in `--gold` on a light surface |
+| `--pitch` | `#4FD58C` | `#0A7240` | Success |
+| `--signal` | `#FF8388` | `#BD272D` | Danger and limits |
+| `--arena` | `#060A13` | same | The floor of the arena and posters |
 
 Franchise colour is set by putting `data-team="CSK"` on an element. It and everything inside can then use `bg-team`, `text-team-on`, `bg-team-soft` and `border-team`. Every franchise pair passes AA. Never set text in a franchise colour on a neutral surface.
 
-**The paddle.** The current-bid slab takes the full colour of whoever holds the bid, and changes the moment the lead changes. It is the strongest colour on the screen, so nothing else in the room should compete with it.
+## The arena
+
+- `.arena` is the lit stage: two spotlights from above and a glow in `--team` that fades from one franchise to the next as the lead changes. `.poster` is its still version for cards and tiles.
+- `PlayerCutout` stands in it, faded at the feet with `.cutout`. Never put a cut-out on a plain light surface, and never let text cover a face.
+- **The lower third** (`BidSlab`) docks under the stage: slanted franchise block, price, countdown and a gold bar that drains with the clock. The countdown block turns red for the last three seconds.
+- Slanted edges (`.lean`) are for broadcast graphics only: the lower third, set labels and card tags.
+
+## Player photos
+
+Photos are free-licence files from Wikimedia Commons, cut out by `npm run data:photos`. Every one needs its credit on `/credits`. When there is no photo, `PlayerCutout` draws the back of a franchise shirt with the player's name. Do not add photos from elsewhere without a licence.
 
 ## Shape, spacing, elevation
 
-- Radius tokens: 8px, 12px, 16px, 28px (`--radius-8`, `--radius-12`, `--radius-16`, `--radius-28`).
+- Radius tokens: 8px, 12px, 16px, 28px (`rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`).
 - Spacing follows a 4px grid. Page max width is 1440px; page gutters are 16px mobile, 24px tablet, 32px desktop.
-- Use cool tinted shadows: `--shadow-rest`, `--shadow-raised`, `--shadow-floating`. Avoid black-heavy shadows.
+- Elevation: `shadow-rest`, `shadow-raised`, `shadow-floating`. The live room is one continuous surface split by hairlines, not a set of cards.
 
 ## Type and numbers
 
@@ -66,7 +71,7 @@ Motion tokens live in `lib/motion.ts`. Micro 100ms, base 180ms, page 360ms. Stan
 
 ## Responsive layout
 
-Layouts must remain usable at 390px. Auction room stacks the player stage above bid controls, keeps a sticky bid bar reachable, shows secondary panels as tabs underneath, and opens squads as bottom sheets. At wide sizes use a clear stage / bid core / live panels hierarchy; avoid equal-weight card grids.
+Layouts must remain usable at 390px. On phones the franchise strip, stage, lower third and bid bar fill the first screen exactly, and the bid list and squad scroll below. On wide screens the room fills the viewport: strip across the top, stage at the left, bids and squad in a flush rail at the right. The current bid must never be covered by the bid bar.
 
 ## Accessibility and states
 
@@ -77,8 +82,8 @@ Layouts must remain usable at 390px. Auction room stacks the player stage above 
 
 ## Shared primitives
 
-Reuse these before adding anything new, all under `components/ui/`: Button (and `buttonVariants` for links), Field and Input, SegmentedControl, Dialog (modal, or a drawer that becomes a bottom sheet on phones), ConfirmDialog, `toast()`, Card, Stat, Chip, PriceTag, Meter, EmptyState, Skeleton, PageHeader, Kbd, TeamLogo, TeamPicker, PlayerAvatar and RoleIcon. Use Tailwind with semantic token names (`bg-surface`, `text-soft`, `border-line`). Avoid raw palette classes such as `slate-800`, hard-coded colours, and `alert()` or `confirm()`.
+Reuse these before adding anything new, all under `components/ui/`: Button (and `buttonVariants` for links), Field and Input, SegmentedControl, Dialog (modal, or a drawer that becomes a bottom sheet on phones), ConfirmDialog, `toast()`, Card, Stat, Chip, PriceTag, Meter, EmptyState, Skeleton, ArenaHeader, Kbd, TeamLogo, TeamPicker, PlayerCutout, PlayerFace and RoleIcon. Use Tailwind with semantic token names (`bg-surface`, `text-soft`, `border-line`). Avoid raw palette classes such as `slate-800`, hard-coded colours, and `alert()` or `confirm()`.
 
 ## Shell
 
-The navbar holds the wordmark, main navigation, theme toggle and the solo call to action. During a live auction the site header and footer step aside (`data-immersive`) for the auction header, which carries the room code, a truthful connection state, sound, pause and skip controls. The bid bar stays in view at every size: fixed on phones, sticky on laptops.
+The navbar holds the wordmark, main navigation, theme toggle and the solo call to action. During a live auction the site header and footer step aside (`data-immersive`) for the auction header, which carries the room code, a truthful connection state, sound, pause and skip controls. The bid bar stays in view at every size: fixed on phones, docked under the lower third on laptops.

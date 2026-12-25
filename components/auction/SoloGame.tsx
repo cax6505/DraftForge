@@ -7,10 +7,13 @@ import { SoloProvider } from "@/components/auction/SoloProvider";
 import { Button } from "@/components/ui/button";
 import { TeamPicker } from "@/components/ui/FranchiseCard";
 import { Field, Input } from "@/components/ui/input";
-import { Card, PageHeader } from "@/components/ui/primitives";
+import { ArenaHeader } from "@/components/ui/ArenaHeader";
+import { Card } from "@/components/ui/primitives";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TeamLogo } from "@/components/ui/TeamLogo";
+import { getTeam } from "@/lib/design-tokens";
 import { DEFAULT_PURSE, DEFAULT_TIMER, getMode, type ModeId } from "@/lib/auction-engine";
+import { faceOf, MODE_POSTER } from "@/lib/photos";
 import { getPlayer } from "@/lib/players";
 import { NAME_KEY, SOLO_KEY, useStored, writeStored } from "@/lib/session";
 import { createSolo, type SoloState } from "@/lib/solo/engine";
@@ -23,9 +26,9 @@ function parseSave(json: string | null): SoloState | null {
   } catch { return null; }
 }
 
-function Setup({ onPlay }: { onPlay: (state: SoloState) => void }) {
+function Setup({ onPlay, startMode }: { onPlay: (state: SoloState) => void; startMode: ModeId }) {
   const savedName = useStored(NAME_KEY), saveJson = useStored(SOLO_KEY), save = useMemo(() => parseSave(saveJson), [saveJson]);
-  const [typed, setTyped] = useState<string | null>(null), [team, setTeam] = useState<string | null>(null), [mode, setMode] = useState<ModeId>("quick_draft");
+  const [typed, setTyped] = useState<string | null>(null), [team, setTeam] = useState<string | null>(null), [mode, setMode] = useState<ModeId>(startMode);
   const [opponents, setOpponents] = useState(9), [purse, setPurse] = useState(DEFAULT_PURSE), [timer, setTimer] = useState(DEFAULT_TIMER), [error, setError] = useState(false);
   const mine = save?.teams.find((entry) => entry.isUser);
 
@@ -38,8 +41,9 @@ function Setup({ onPlay }: { onPlay: (state: SoloState) => void }) {
   };
 
   return (
-    <main className="page max-w-4xl pb-10">
-      <PageHeader title="Solo auction" description="You against AI franchises, each with its own purse, plan and temperament. Your auction is saved in this browser as you play." />
+    <main>
+      <ArenaHeader title={getTeam(team)?.name ?? "Solo auction"} team={team ?? MODE_POSTER[mode].team} players={[faceOf(team) ?? MODE_POSTER[mode].player]} description="You against AI franchises, each with its own purse, plan and temperament. Your auction is saved in this browser as you play." />
+      <div className="page max-w-5xl pt-6 pb-10">
       {save && mine && (
         <Card data-team={mine.id} className="mb-5 flex flex-wrap items-center gap-4 bg-team-soft p-4">
           <TeamLogo teamId={mine.id} size="lg" />
@@ -62,13 +66,14 @@ function Setup({ onPlay }: { onPlay: (state: SoloState) => void }) {
           {save && !save.finished && <p className="-mt-4 text-center text-[13px] text-faint">Starting a new auction replaces the unfinished one.</p>}
         </form>
       </Card>
+      </div>
     </main>
   );
 }
 
-export function SoloGame() {
+export function SoloGame({ startMode }: { startMode: ModeId }) {
   const [game, setGame] = useState<{ state: SoloState; id: number } | null>(null);
   const play = (state: SoloState) => { setGame((current) => ({ state, id: (current?.id ?? 0) + 1 })); window.scrollTo(0, 0); };
-  if (!game) return <Setup onPlay={play} />;
+  if (!game) return <Setup onPlay={play} startMode={startMode} />;
   return <SoloProvider key={game.id} initial={game.state} onRestart={() => setGame(null)}><AuctionScreen /></SoloProvider>;
 }

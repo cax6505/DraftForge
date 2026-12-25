@@ -16,7 +16,7 @@ export function SegmentedControl<T extends string | number>({ label, options, va
         {options.map((option) => (
           <label key={option.value} className="relative min-w-0 flex-1">
             <input type="radio" name={name} className="peer sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />
-            <span className="flex h-9 cursor-pointer items-center justify-center truncate rounded-sm px-2.5 text-sm font-semibold whitespace-nowrap text-soft transition-colors peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-rest peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:cursor-default hover:text-ink">{option.label}</span>
+            <span className="flex h-9 cursor-pointer items-center justify-center truncate rounded-sm px-2.5 text-sm font-semibold whitespace-nowrap text-soft transition-colors peer-checked:bg-ink peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:cursor-default hover:text-ink peer-checked:hover:text-canvas">{option.label}</span>
           </label>
         ))}
       </div>
