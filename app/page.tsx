@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { TeamCrest } from "@/components/ui/TeamLogo";
 import { MODES } from "@/lib/auction-engine";
 import { IPL_TEAMS, MODE_TINT } from "@/lib/design-tokens";
-import { modePool, PLAYERS } from "@/lib/players";
+import { modePool } from "@/lib/players";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
@@ -25,7 +25,7 @@ export default function Home() {
             <p className="mt-6 max-w-md text-lg [text-shadow:0_1px_12px_rgba(0,0,0,.8)]">Take over a franchise and build a squad under the hammer, against AI rivals or up to nine friends.</p>
             <div className="mt-7 flex flex-wrap gap-3"><Link href="/solo" className={buttonVariants({ size: "lg" })}>Play solo now<ArrowRight /></Link><Link href="/rooms" className={cn(buttonVariants({ size: "lg", variant: "stage" }), "bg-black/45")}>Host for friends</Link></div>
           </div>
-          <ul aria-label="Franchises" className="grid grid-cols-5 place-items-center gap-x-4 gap-y-5 lg:grid-cols-10 lg:gap-x-8">{IPL_TEAMS.map((team) => <li key={team.id} className="w-full"><Link href={`/players?squad=${team.id}`} aria-label={`${team.name} squad`} className="block rounded-md transition-transform duration-300 ease-emphasized hover:-translate-y-1.5"><TeamCrest teamId={team.id} className="mx-auto h-14 w-full drop-shadow-[0_6px_16px_rgba(0,0,0,.6)] sm:h-20 xl:h-24" /></Link></li>)}</ul>
+          <ul aria-label="Franchises" className="grid grid-cols-5 place-items-center gap-x-4 gap-y-5 lg:grid-cols-10 lg:gap-x-8">{IPL_TEAMS.map((team) => <li key={team.id} className="w-full"><span className="sr-only">{team.name}</span><TeamCrest teamId={team.id} className="mx-auto h-14 w-full drop-shadow-[0_6px_16px_rgba(0,0,0,.6)] sm:h-20 xl:h-24" /></li>)}</ul>
         </div>
       </section>
 
@@ -45,15 +45,6 @@ export default function Home() {
                 </Link>
               </li>
             );
-          })}
-        </ul>
-      </section>
-
-      <section className="mt-20">
-        <div className="page flex flex-wrap items-end justify-between gap-x-8 gap-y-4"><div><h2 className="headline text-4xl sm:text-6xl">The real 2027 squads</h2><p className="mt-3 max-w-xl text-soft">All {PLAYERS.filter((player) => player.team).length} contracted players with their prices, IPL numbers and auction history.</p></div><Link href="/players" className={buttonVariants({ variant: "secondary" })}>Scout players<ArrowRight /></Link></div>
-        <ul className="mt-7 flex overflow-x-auto [scrollbar-width:none]">
-          {IPL_TEAMS.map((team) => {
-            return <li key={team.id} data-team={team.id} className="min-w-36 flex-1"><Link href={`/players?squad=${team.id}`} aria-label={`${team.name} squad`} className="poster group relative block h-64 overflow-hidden focus-visible:-outline-offset-4 lg:h-72"><TeamCrest teamId={team.id} className="absolute inset-x-[14%] top-[12%] h-[56%] w-[72%] transition-transform duration-300 ease-emphasized group-hover:-translate-y-2" /><span className="absolute inset-x-0 bottom-3 text-center font-display text-4xl leading-none font-extrabold">{team.id}</span></Link></li>;
           })}
         </ul>
       </section>

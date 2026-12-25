@@ -7,7 +7,7 @@ import { Gavel, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 
-const LINKS = [{ href: "/rooms", label: "Play with friends" }, { href: "/players", label: "Players" }, { href: "/guide", label: "Guide" }];
+const LINKS = [{ href: "/rooms", label: "Play with friends" }, { href: "/guide", label: "Guide" }];
 
 export function Navbar() {
   const pathname = usePathname(), [open, setOpen] = useState(false);

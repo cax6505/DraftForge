@@ -6,6 +6,7 @@ import { useSpotlight } from "@/components/auction/ActivePlayerCard";
 import { useAuction, useCountdown } from "@/components/auction/AuctionContext";
 import { Button } from "@/components/ui/button";
 import { Kbd, PriceTag } from "@/components/ui/primitives";
+import { TeamLogo } from "@/components/ui/TeamLogo";
 import { bidBlock, bidOptions, maxBid, type BidBlock } from "@/lib/auction-engine";
 import { getTeam } from "@/lib/design-tokens";
 import { formatPrice } from "@/lib/format-price";
@@ -31,13 +32,15 @@ function DrainBar() {
 }
 
 /** The broadcast lower third: who holds the bid, how much, how long. */
-export function BidSlab() {
-  const { lot, bid, leader, me } = useAuction(), { result } = useSpotlight();
+export function BidSlab({ trail = false }: { /** Show the bids it took to get here, for screens without a bid list. */ trail?: boolean }) {
+  const { lot, bid, bids, leader, me, teams } = useAuction(), { result } = useSpotlight();
   if (!lot) return null;
   // Between lots this shows the last result. The next player stays a secret until bidding opens.
   const team = result ? result.teamId : leader, amount = result ? result.price : bid || lot.player.base;
   const label = result ? (result.teamId ? "Sold for" : "Unsold") : leader ? "Current bid" : "Base price";
   const line = result ? (result.teamId ? (result.teamId === me ? "Welcome to your squad" : getTeam(result.teamId)?.name) : "Back in round two if there is room") : leader ? (leader === me ? "Your bid leads" : getTeam(leader)?.name) : "Waiting for the first bid";
+  const purse = teams.find((entry) => entry.id === team)?.purse, left = purse === undefined ? null : result ? purse : purse - amount;
+  const beaten = trail && !result ? bids.slice(-4, -1).reverse() : [];
   return (
     <section aria-label="Current bid" data-team={team ?? undefined} className="relative z-10 flex h-24 shrink-0 items-stretch overflow-hidden bg-[#0a101e] text-white sm:h-28 short:h-24 compact:h-20">
       <div key={team ?? "none"} className="lean flex w-28 shrink-0 animate-rise flex-col items-center justify-center bg-team pr-4 text-team-on [--lean:22px] sm:w-48 sm:pr-5">
@@ -49,7 +52,8 @@ export function BidSlab() {
           <p key={amount} className="figure animate-rise text-5xl whitespace-nowrap sm:text-7xl short:text-6xl compact:text-4xl">{result && !result.teamId ? "–" : formatPrice(amount)}</p>
           <p className="truncate text-xs text-white/75 sm:hidden">{line}</p>
         </div>
-        <p className="hidden min-w-0 text-lg leading-tight font-semibold text-white/90 sm:block">{line}</p>
+        <div className="hidden min-w-0 sm:block"><p className="truncate text-lg leading-tight font-semibold">{line}</p>{left !== null && <p className="mt-0.5 text-sm text-white/75"><PriceTag amountCr={left} className="text-base text-white" /> left {result ? "in the purse" : team === me ? "if you win" : "if they win"}</p>}</div>
+        {beaten.length > 0 && <ol aria-label="Earlier bids" className="ml-auto hidden items-center gap-7 pr-8 xl:flex">{beaten.map((entry) => <li key={entry.key} className="flex items-center gap-2.5"><TeamLogo teamId={entry.teamId} size="sm" className="size-10" /><PriceTag amountCr={entry.amount} className="text-2xl text-white/75" /></li>)}</ol>}
       </div>
       <div className="flex shrink-0 items-center border-l border-white/12"><Countdown /></div>
       <DrainBar />

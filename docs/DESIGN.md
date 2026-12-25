@@ -35,13 +35,17 @@ Franchise colour is set by putting `data-team="CSK"` on an element. It and every
 
 ## The arena
 
-- `.arena` is the lit stage: two spotlights from above and a glow in `--team` that fades from one franchise to the next as the lead changes. `.poster` is its still version for cards and tiles.
-- **The lower third** (`BidSlab`) docks under the stage: slanted franchise block, price, countdown and a gold bar that drains with the clock. The countdown block turns red for the last three seconds.
+- `.stage` is the auction itself, split in two. The player sits on near-black at the left; a flat slanted panel (`.stage-panel`) in the leader's colour holds their logo at the right, and changes colour with the lead. On phones the panel sits on top. Keep the panel solid: no wide glow, and no empty space between the two halves.
+- The surname is sized from its longest word and the stage width, so it fills its side at every size. Stats spread across the same width under a hairline.
+- `.arena` is the lit header used on inner pages: two spotlights from above and a glow in `--team`. `.poster` is its still version for cards and tiles.
+- **The lower third** (`BidSlab`) docks under the stage: slanted franchise block, price, what the leader would have left, countdown and a gold bar that drains with the clock. The countdown block turns red for the last three seconds.
+- **The franchise strip** gives each team a logo on its own colour and its numbers on neutral. The leader's whole tile takes the colour. Your own team has a gold line under it.
 - Slanted edges (`.lean`) are for broadcast graphics only: the lower third, set labels and card tags.
 
 ## Logos and images
 
 - Franchise logos carry the identity. `TeamCrest` is the vector for anything large; `TeamLogo` is the small version for lists and tiles. Pass `onTeam` when a logo sits on its own colour, so Rajasthan's pink one turns white.
+- The landing page and footer do not link to player lists or squads.
 - In the room the stage shows the logo of whoever leads. Before the first bid it shows the player's role.
 - Do not use player photos. Squads and the best XI use `Shirt` or initials.
 - The landing photo is `public/hero`, 3840px wide so it stays sharp on high-density screens. Its credit is in the footer.

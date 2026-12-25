@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, Kbd, PriceTag } from "@/components/ui/primitives";
 import { BID_LADDER, INTERMISSION_SECONDS, MODES, nextBid, RESERVE_PER_SLOT_CR } from "@/lib/auction-engine";
 import { formatPrice } from "@/lib/format-price";
@@ -46,7 +45,6 @@ export function GuideClientContent() {
       </Section>
       <Section id="data" title="Player data">
         <p>The pool has {PLAYERS.length} players: the {PLAYERS.filter((player) => player.team).length} in the IPL 2027 squads, {PLAYERS.filter((player) => player.status === "released").length} recent releases and {PLAYERS.filter((player) => player.legend).length} retired greats. Squads and prices come from Wikipedia. Career numbers are counted ball by ball from Cricsheet&apos;s record of every IPL match, 2008 to 2026. Where no official base price exists, ours is an estimate and the profile says so.</p>
-        <Link href="/players" className={buttonVariants({ variant: "secondary" })}>Browse players</Link>
       </Section>
     </div>
   );

@@ -158,6 +158,14 @@
     radial-gradient(58% 92% at 68% 62%, color-mix(in oklab, var(--glow) 88%, transparent), transparent 74%),
     linear-gradient(180deg, color-mix(in oklab, var(--glow) 16%, var(--arena)), var(--arena) 82%);
 }
+/*
+ * The auction stage: near-black on the player's side, a flat slanted panel of franchise colour on the other.
+ * Its lit centre sits exactly behind the logo, so a logo never disappears into its own colour.
+ */
+.stage { --glow: var(--team); --slant: 92px; transition: --glow 500ms var(--ease-standard); background: linear-gradient(90deg, var(--arena), color-mix(in oklab, var(--glow) 14%, var(--arena))); }
+.stage-panel { background: radial-gradient(circle at 54% 46%, color-mix(in oklab, var(--glow) 80%, white), var(--glow) 52%, color-mix(in oklab, var(--glow) 74%, var(--arena))); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 44px), 0 100%); }
+.stage-edge { background: color-mix(in oklab, var(--glow) 50%, var(--arena)); clip-path: polygon(var(--slant) 0, calc(var(--slant) + 12px) 0, 12px 100%, 0 100%); }
+@media (min-width: 640px) { .stage-panel { clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%); } }
 .arena-dots { background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.4px); background-size: 11px 11px; mask-image: linear-gradient(180deg, #000, transparent 46%); opacity: 0.16; }
 /* A smaller, still version of the arena for cards and tiles. */
 .poster { color: #fff; background: radial-gradient(90% 60% at 50% 38%, color-mix(in oklab, var(--team) 92%, white 8%), transparent 78%), linear-gradient(180deg, color-mix(in oklab, var(--team) 62%, var(--arena)), var(--arena) 96%); }
